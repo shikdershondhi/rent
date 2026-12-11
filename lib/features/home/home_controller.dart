@@ -200,6 +200,31 @@ class HomeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Resets all in-memory state, then reloads history and draft from storage.
+  /// Used after a backup restore; never deletes anything from prefs.
+  Future<void> reloadFromStorage() async {
+    history.clear();
+    lastInvoiceId = null;
+    nameController.clear();
+    addressController.clear();
+    phoneController.clear();
+    rentController.text = '0';
+    advanceRentController.text = '0';
+    dueRentController.text = '0';
+    gasController.text = '0';
+    electricityController.text = '0';
+    serviceChargeController.text = '0';
+    utilityBillController.text = '0';
+    noticeController.clear();
+    additionalControllers.clear();
+    additionalLabelControllers.clear();
+    totalBill = 0.0;
+    selectedMonth = months[DateTime.now().month - 1];
+    selectedYear = DateTime.now().year.toString();
+    await loadHistory();
+    notifyListeners();
+  }
+
   void addAdditionalField() {
     additionalControllers.add(TextEditingController());
     additionalLabelControllers.add(TextEditingController());

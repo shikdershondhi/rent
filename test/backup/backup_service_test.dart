@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rent/core/backup/backup_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 const _db = '{"batches":[{"id":"b1"},{"id":"b2"}],'
     '"students":[{"id":"s1"},{"id":"s2"},{"id":"s3"}],'
@@ -18,6 +20,18 @@ Map<String, Object> _sample() => {
       'coaching_db_v1': _db,
       'rent_history_v1': <String>['x', 'y'],
     };
+
+/// In-memory store whose write of [failKey] returns false.
+class _FailingStore extends InMemorySharedPreferencesStore {
+  _FailingStore(Map<String, Object> data, this.failKey) : super.withData(data);
+  final String failKey;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key == failKey) return false;
+    return super.setValue(valueType, key, value);
+  }
+}
 
 void main() {
   test('build then restore round-trips every key and type', () async {
@@ -119,5 +133,32 @@ void main() {
     }
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('keep'), 'me');
+  });
+
+  test('failed write rolls back to previous data and reports it', () async {
+    SharedPreferences.setMockInitialValues({'a': 'one', 'n': 5});
+    final json = await BackupService.buildBackupJson();
+    final backup = jsonEncode({
+      'app': 'rent',
+      'backupVersion': 1,
+      'exportedAt': '2026-01-02T00:00:00.000Z',
+      'prefs': {
+        'ok': {'type': 'string', 'value': 'new'},
+        'bad': {'type': 'string', 'value': 'x'},
+      },
+    });
+    SharedPreferences.resetStatic();
+    SharedPreferencesStorePlatform.instance =
+        _FailingStore({'flutter.a': 'one', 'flutter.n': 5}, 'flutter.bad');
+    await expectLater(
+      BackupService.restore(backup),
+      throwsA(isA<BackupException>().having((e) => e.message, 'message',
+          'Restore failed. Your previous data was kept.')),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('a'), 'one');
+    expect(prefs.getInt('n'), 5);
+    expect(prefs.containsKey('ok'), isFalse);
+    expect(json, isNotEmpty);
   });
 }

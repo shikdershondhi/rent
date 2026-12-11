@@ -146,26 +146,51 @@ class BackupService {
   }
 
   /// Replaces ALL stored data with the backup. Validates before clearing.
+  /// If clearing or any write fails, the previous data is written back.
   static Future<void> restore(String json) async {
     parseAndValidate(json);
+    final prefs = await SharedPreferences.getInstance();
+    final snapshot = await buildBackupJson();
+    try {
+      await writeAll(prefs, json);
+    } catch (_) {
+      try {
+        await writeAll(prefs, snapshot);
+      } catch (_) {
+        throw const BackupException(
+          'Restore failed and previous data could not be fully recovered.',
+        );
+      }
+      throw const BackupException(
+          'Restore failed. Your previous data was kept.');
+    }
+  }
+
+  /// Clears prefs then writes every key of a validated backup.
+  /// Throws if any prefs call fails or returns false.
+  @visibleForTesting
+  static Future<void> writeAll(SharedPreferences prefs, String json) async {
     final prefsMap = (jsonDecode(json) as Map<String, dynamic>)['prefs']
         as Map<String, dynamic>;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    Future<void> ok(Future<bool> write) async {
+      if (!await write) throw StateError('prefs write failed');
+    }
+
+    await ok(prefs.clear());
     for (final e in prefsMap.entries) {
       final type = e.value['type'] as String;
       final value = e.value['value'];
       switch (type) {
         case 'int':
-          await prefs.setInt(e.key, value as int);
+          await ok(prefs.setInt(e.key, value as int));
         case 'double':
-          await prefs.setDouble(e.key, (value as num).toDouble());
+          await ok(prefs.setDouble(e.key, (value as num).toDouble()));
         case 'bool':
-          await prefs.setBool(e.key, value as bool);
+          await ok(prefs.setBool(e.key, value as bool));
         case 'string':
-          await prefs.setString(e.key, value as String);
+          await ok(prefs.setString(e.key, value as String));
         case 'stringList':
-          await prefs.setStringList(e.key, (value as List).cast<String>());
+          await ok(prefs.setStringList(e.key, (value as List).cast<String>()));
       }
     }
   }

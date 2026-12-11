@@ -384,7 +384,7 @@ class SettingsTab extends StatelessWidget {
       await BackupService.restore(json);
       await ThemePersistence.loadThemeMode();
       await SettingsPersistence.loadSettings();
-      await homeController.loadHistory();
+      await homeController.reloadFromStorage();
       await coachingController.load();
       messenger.showSnackBar(const SnackBar(content: Text('Backup restored')));
     } on BackupException catch (e) {
