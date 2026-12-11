@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/coaching/data/coaching_repository.dart';
+
 class BackupException implements Exception {
   final String message;
   const BackupException(this.message);
@@ -102,17 +104,18 @@ class BackupService {
 
     var batches = 0, students = 0, payments = 0, rentInvoices = 0;
     final db = prefs[_coachingDbKey];
-    if (db is Map && db['value'] is String) {
+    if (db is Map) {
+      final raw = db['value'];
+      if (raw is! String) throw _damaged;
       try {
-        final decoded = jsonDecode(db['value'] as String);
-        if (decoded is Map) {
-          int count(String k) =>
-              decoded[k] is List ? (decoded[k] as List).length : 0;
-          batches = count('batches');
-          students = count('students');
-          payments = count('payments');
-        }
-      } catch (_) {}
+        validateCoachingDb(raw);
+      } catch (_) {
+        throw _damaged;
+      }
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      batches = (decoded['batches'] as List).length;
+      students = (decoded['students'] as List).length;
+      payments = (decoded['payments'] as List).length;
     }
     final history = prefs[_rentHistoryKey];
     if (history is Map && history['value'] is List) {

@@ -142,19 +142,32 @@ void main() {
       'invoiceCounter': 9
     })
   ]) {
-    test(
-        'invalid database stays untouched and never uses legacy seed: $corrupt',
+    test('invalid database is preserved, backed up and blocks writes: $corrupt',
         () async {
       await repo.addBatch(batch);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('coaching_db_v1', corrupt);
       await prefs.setInt('coaching_invoice_counter_v1', 7);
       await repo.load();
+      expect(repo.loadFailed, isTrue);
       expect(repo.batches, isEmpty);
       expect(repo.students, isEmpty);
       expect(repo.payments, isEmpty);
       expect(repo.invoiceCounter, 0);
       expect(prefs.getString('coaching_db_v1'), corrupt);
+      final copies = prefs
+          .getKeys()
+          .where((k) => k.startsWith('coaching_db_v1_corrupt_'))
+          .toList();
+      expect(copies, hasLength(1));
+      expect(prefs.getString(copies.single), corrupt);
+      await expectLater(
+          repo.addBatch(batch),
+          failsWith('Coaching data could not be loaded. '
+              'Restore a backup to continue.'));
+      expect(prefs.getString('coaching_db_v1'), corrupt);
+      expect(prefs.getKeys().where((k) => k.startsWith('coaching_db_v1_')),
+          hasLength(1));
     });
   }
 

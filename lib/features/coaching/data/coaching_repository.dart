@@ -50,18 +50,29 @@ class _Database {
       };
 }
 
+/// Fully decodes a stored coaching database; throws if it is unreadable.
+void validateCoachingDb(String stored) {
+  _Database.decode(stored);
+}
+
 class CoachingRepository {
   static const storageKey = 'coaching_db_v1';
+  static const corruptKeyPrefix = 'coaching_db_v1_corrupt_';
+  static const loadFailedMessage =
+      'Coaching data could not be loaded. Restore a backup to continue.';
   static const legacyCounterKey = 'coaching_invoice_counter_v1';
   final _random = Random();
   _Database _db = _Database.empty();
   bool _loaded = false;
+  bool _loadFailed = false;
+  String? _backedUpRaw;
   Future<void> _pending = Future.value();
 
   List<Batch> get batches => List.unmodifiable(_db.batches);
   List<Student> get students => List.unmodifiable(_db.students);
   List<Payment> get payments => List.unmodifiable(_db.payments);
   int get invoiceCounter => _db.invoiceCounter;
+  bool get loadFailed => _loadFailed;
 
   List<Student> studentsIn(String batchId) =>
       _db.students.where((s) => s.batchId == batchId).toList();
@@ -78,24 +89,33 @@ class CoachingRepository {
   }
 
   Future<void> load() => _enqueue(() async {
-        _read(await SharedPreferences.getInstance());
+        await _read(await SharedPreferences.getInstance());
       });
 
-  void _read(SharedPreferences prefs) {
+  Future<void> _read(SharedPreferences prefs) async {
     final stored = prefs.get(storageKey);
     try {
       _db = stored == null
           ? _Database.empty(prefs.getInt(legacyCounterKey) ?? 0)
           : _Database.decode(stored as String);
+      _loadFailed = false;
     } catch (_) {
       _db = _Database.empty();
+      _loadFailed = true;
+      final raw = stored.toString();
+      if (_backedUpRaw != raw) {
+        final key = '$corruptKeyPrefix${DateTime.now().millisecondsSinceEpoch}';
+        await prefs.setString(key, raw);
+        _backedUpRaw = raw;
+      }
     }
     _loaded = true;
   }
 
   Future<T> _mutate<T>(T Function(_Database) change) => _enqueue(() async {
         final prefs = await SharedPreferences.getInstance();
-        if (!_loaded) _read(prefs);
+        if (!_loaded) await _read(prefs);
+        if (_loadFailed) throw const CoachingException(loadFailedMessage);
         final draft = _db.copy();
         final result = change(draft);
         if (!await prefs.setString(storageKey, jsonEncode(draft))) {

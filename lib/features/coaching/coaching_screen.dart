@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'coaching_controller.dart';
+import 'data/coaching_repository.dart';
 
 import 'screens/batches_screen.dart';
 import 'screens/coaching_dashboard_screen.dart';
@@ -31,10 +35,27 @@ class CoachingScreen extends StatelessWidget {
             Tab(text: 'Batches'),
           ]),
         ),
-        body: const TabBarView(children: [
-          CollectFeeScreen(),
-          CoachingDashboardScreen(),
-          BatchesScreen(),
+        body: Column(children: [
+          if (context.select<CoachingController, bool>((c) => c.loadFailed))
+            Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              margin: const EdgeInsets.all(12),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  CoachingRepository.loadFailedMessage,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer),
+                ),
+              ),
+            ),
+          const Expanded(
+            child: TabBarView(children: [
+              CollectFeeScreen(),
+              CoachingDashboardScreen(),
+              BatchesScreen(),
+            ]),
+          ),
         ]),
       ),
     );

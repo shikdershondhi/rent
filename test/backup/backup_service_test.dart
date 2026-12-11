@@ -2,13 +2,57 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rent/core/backup/backup_service.dart';
+import 'package:rent/features/coaching/models/batch.dart';
+import 'package:rent/features/coaching/models/payment.dart';
+import 'package:rent/features/coaching/models/student.dart';
+import 'package:rent/features/coaching/models/year_month.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
-const _db = '{"batches":[{"id":"b1"},{"id":"b2"}],'
-    '"students":[{"id":"s1"},{"id":"s2"},{"id":"s3"}],'
-    '"payments":[{"id":"p1"}]}';
+String _buildDb() {
+  Batch batch(String id) => Batch(
+      id: id,
+      name: 'Batch $id',
+      classGrade: '',
+      session: '',
+      schedule: '',
+      notes: '',
+      defaultMonthlyFee: 100,
+      createdAt: DateTime.utc(2026));
+  Student student(String id) => Student(
+      id: id,
+      batchId: 'b1',
+      name: 'Student $id',
+      rollId: '',
+      guardianName: '',
+      phone: '',
+      notes: '',
+      startMonth: const YearMonth(2026, 1),
+      feeHistory: const [FeeChange(fromMonth: YearMonth(2026, 1), amount: 100)],
+      inactivePeriods: const [],
+      createdAt: DateTime.utc(2026));
+  return jsonEncode({
+    'schemaVersion': 1,
+    'batches': [batch('b1'), batch('b2')],
+    'students': [student('s1'), student('s2'), student('s3')],
+    'payments': [
+      Payment(
+          id: 'p1',
+          invoiceId: 'CF-00001',
+          studentId: 's1',
+          paidOn: DateTime.utc(2026, 1, 5),
+          tuitionAmount: 100,
+          extras: const [],
+          note: '',
+          coverageSnapshot: '',
+          createdAt: DateTime.utc(2026, 1, 5)),
+    ],
+    'invoiceCounter': 1,
+  });
+}
+
+final _db = _buildDb();
 
 Map<String, Object> _sample() => {
       's': 'text',
@@ -158,5 +202,32 @@ void main() {
     expect(prefs.getString('a'), 'one');
     expect(prefs.getInt('n'), 5);
     expect(prefs.containsKey('ok'), isFalse);
+  });
+
+  test('undecodable coaching database is damaged; prefs untouched', () async {
+    SharedPreferences.setMockInitialValues({'keep': 'me'});
+    for (final stored in [
+      '{not json',
+      '{"schemaVersion":1,"batches":[],"students":[{}],"payments":[],'
+          '"invoiceCounter":0}',
+      '{"batches":[],"students":[],"payments":[]}',
+    ]) {
+      final json = jsonEncode({
+        'app': 'rent',
+        'backupVersion': 1,
+        'exportedAt': '2026-01-02T00:00:00.000Z',
+        'prefs': {
+          'coaching_db_v1': {'type': 'string', 'value': stored},
+        },
+      });
+      await expectLater(
+        BackupService.restore(json),
+        throwsA(isA<BackupException>()
+            .having((e) => e.message, 'message', 'Backup file is damaged.')),
+      );
+    }
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), {'keep'});
+    expect(prefs.getString('keep'), 'me');
   });
 }

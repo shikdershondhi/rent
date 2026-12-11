@@ -158,4 +158,17 @@ void main() {
     expect(edited.coverageSnapshot, 'Jan 2026 (500 of 1000)');
     expect(edited.invoiceId, receipt.invoiceId);
   });
+
+  test('undecodable database sets loadFailed and blocks writes', () async {
+    SharedPreferences.setMockInitialValues({'coaching_db_v1': '{broken'});
+    await controller.load();
+    expect(controller.isLoaded, isTrue);
+    expect(controller.loadFailed, isTrue);
+    await expectLater(
+        controller.addBatch(batch),
+        throwsA(isA<CoachingException>().having((e) => e.message, 'message',
+            'Coaching data could not be loaded. Restore a backup to continue.')));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('coaching_db_v1'), '{broken');
+  });
 }

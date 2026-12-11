@@ -14,6 +14,7 @@ class CoachingController extends ChangeNotifier {
   final CoachingRepository _repository;
   final YearMonth Function() _clock;
   bool _isLoaded = false;
+  bool _loadError = false;
   List<String> _legacyHistory = const [];
   Future<void> _pending = Future.value();
 
@@ -24,6 +25,7 @@ class CoachingController extends ChangeNotifier {
 
   YearMonth get currentMonth => _clock();
   bool get isLoaded => _isLoaded;
+  bool get loadFailed => _loadError || _repository.loadFailed;
   List<String> get legacyHistory => _legacyHistory;
   List<Batch> get batches => _repository.batches;
   List<Student> studentsIn(String batchId) => _repository.studentsIn(batchId);
@@ -54,10 +56,15 @@ class CoachingController extends ChangeNotifier {
   }
 
   Future<void> load() => _mutate(() async {
-        await _repository.load();
-        final prefs = await SharedPreferences.getInstance();
-        _legacyHistory =
-            List.unmodifiable(prefs.getStringList(_legacyKey) ?? <String>[]);
+        try {
+          _loadError = false;
+          await _repository.load();
+          final prefs = await SharedPreferences.getInstance();
+          _legacyHistory =
+              List.unmodifiable(prefs.getStringList(_legacyKey) ?? <String>[]);
+        } catch (_) {
+          _loadError = true;
+        }
         _isLoaded = true;
       });
 

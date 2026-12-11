@@ -152,6 +152,18 @@ void main() {
     expect(controller.paymentsOf(student.id), hasLength(1));
   });
 
+  testWidgets('hub shows a banner when coaching data cannot be loaded',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'coaching_db_v1': '{broken'});
+    await tester.pumpWidget(const RentApp());
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Coaching').hitTestable());
+    expect(
+        find.text('Coaching data could not be loaded. '
+            'Restore a backup to continue.'),
+        findsOneWidget);
+  });
+
   testWidgets('rounds an entered fee to two decimals', (tester) async {
     await openBatches(tester);
     await addBatch(tester, 'Batch A', '333.3333');
