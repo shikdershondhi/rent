@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 String feeText(double fee) => fee.toString().replaceFirst(RegExp(r'\.0$'), '');
 
+String paymentAmountText(double amount) =>
+    feeText(double.parse(amount.toStringAsFixed(2)));
+
 class MonthlyFeeField extends StatelessWidget {
   final String label;
   final double initialFee;

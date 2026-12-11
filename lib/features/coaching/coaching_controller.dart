@@ -22,6 +22,7 @@ class CoachingController extends ChangeNotifier {
       : _repository = repository ?? CoachingRepository(),
         _clock = clock ?? (() => YearMonth.fromDate(DateTime.now()));
 
+  YearMonth get currentMonth => _clock();
   bool get isLoaded => _isLoaded;
   List<String> get legacyHistory => _legacyHistory;
   List<Batch> get batches => _repository.batches;
@@ -148,7 +149,7 @@ class CoachingController extends ChangeNotifier {
             note: note,
             coverageSnapshot: '',
             createdAt: DateTime.now());
-        final month = _clock();
+        final month = currentMonth;
         final coveredMonths =
             FeeLedger.coverageOf(student, before, payment, asOf: month).toSet();
         if (coveredMonths.isEmpty) {
@@ -182,10 +183,10 @@ class CoachingController extends ChangeNotifier {
 
   StudentLedger ledgerFor(String studentId, {YearMonth? asOf}) =>
       FeeLedger.compute(_requireStudent(studentId), paymentsOf(studentId),
-          asOf: asOf ?? _clock());
+          asOf: asOf ?? currentMonth);
 
   BatchMonthSummary summaryFor(String batchId, [YearMonth? month]) {
-    final today = _clock();
+    final today = currentMonth;
     final selected = month ?? today;
     final rows = <StudentMonthRow>[];
     for (final student in studentsIn(batchId)) {
