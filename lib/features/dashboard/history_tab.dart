@@ -280,7 +280,7 @@ class HistoryTab extends StatelessWidget {
 
   Widget _buildCoachingHistoryList(BuildContext context, ThemeData theme, bool isDark) {
     final controller = Provider.of<CoachingController>(context);
-    final history = controller.history;
+    final history = controller.legacyHistory;
 
     if (history.isEmpty) {
       return _buildEmptyState(theme, Icons.school_rounded, 'No saved coaching invoices');
@@ -399,19 +399,6 @@ class HistoryTab extends StatelessWidget {
                             } catch (e) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text('Failed to share: $e')),
-                              );
-                            }
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
-                          tooltip: 'Delete invoice',
-                          onPressed: () async {
-                            final confirm = await _showDeleteConfirmDialog(context, theme, invoiceId);
-                            if (confirm == true) {
-                              await controller.removeHistoryAt(index);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Invoice deleted')),
                               );
                             }
                           },

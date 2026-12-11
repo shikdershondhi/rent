@@ -17,7 +17,8 @@ class SettingsTab extends StatelessWidget {
     final coachingController = Provider.of<CoachingController>(context);
 
     final totalRentInvoices = rentController.history.length;
-    final totalCoachingInvoices = coachingController.history.length;
+    final totalCoachingInvoices = coachingController.legacyHistory.length +
+        coachingController.allPaymentsNewestFirst.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -241,7 +242,7 @@ class SettingsTab extends StatelessWidget {
 
                     if (confirm == true) {
                       await rentController.clearSavedHistory();
-                      await coachingController.clearSavedHistory();
+                      await coachingController.clearLegacyHistory();
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('All historical databases cleared successfully.')),
                       );

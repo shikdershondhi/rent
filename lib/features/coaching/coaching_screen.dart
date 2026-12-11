@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'widgets/coaching_form.dart';
 
 class CoachingScreen extends StatelessWidget {
   const CoachingScreen({super.key});
@@ -24,7 +23,7 @@ class CoachingScreen extends StatelessWidget {
           ],
         ),
       ),
-      body: const CoachingForm(),
+      body: const Center(child: Text('Coaching')),
     );
   }
 }

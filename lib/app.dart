@@ -28,7 +28,7 @@ class _RentAppState extends State<RentApp> {
           create: (_) => HomeController()..loadHistory(),
         ),
         ChangeNotifierProvider<CoachingController>(
-          create: (_) => CoachingController()..loadHistory(),
+          create: (_) => CoachingController()..load(),
         ),
       ],
       child: ValueListenableBuilder<ThemeMode>(
