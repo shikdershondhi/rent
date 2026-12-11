@@ -284,7 +284,7 @@ class SettingsTab extends StatelessWidget {
                       await rentController.clearSavedHistory();
                       await coachingController.clearLegacyHistory();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('All historical databases cleared successfully.')),
+                        const SnackBar(content: Text('Saved invoices cleared.')),
                       );
                     }
                   },

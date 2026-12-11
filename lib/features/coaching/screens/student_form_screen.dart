@@ -96,6 +96,11 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
       }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not save student.')));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

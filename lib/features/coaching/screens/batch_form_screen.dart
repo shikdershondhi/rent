@@ -46,10 +46,17 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
         Navigator.pop(context);
       }
     } on CoachingException catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not save batch.')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 

@@ -147,7 +147,7 @@ class _ReceiptDialog extends StatelessWidget {
     final total = '৳${paymentAmountText(payment.total)}';
     final balance = [
       'Covers: ${payment.coverageSnapshot}',
-      'Remaining dues: ৳${paymentAmountText(ledger.outstanding)}',
+      'Dues as of today: ৳${paymentAmountText(ledger.outstanding)}',
       if (ledger.advanceCredit > 0)
         'Advance credit: ৳${paymentAmountText(ledger.advanceCredit)}',
     ];

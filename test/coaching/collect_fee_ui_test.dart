@@ -74,7 +74,7 @@ void main() {
     expect(find.text('Coaching Receipt'), findsOneWidget);
     expect(find.textContaining('CF-00001'), findsOneWidget);
     expect(find.textContaining('(full)'), findsOneWidget);
-    expect(find.text('Remaining dues: ৳0'), findsOneWidget);
+    expect(find.text('Dues as of today: ৳0'), findsOneWidget);
     expect(controller.allPaymentsNewestFirst.single.tuitionAmount, 1000);
     await tap(tester, find.text('Close'));
     expect(find.text('Paid'), findsOneWidget);
@@ -101,7 +101,7 @@ void main() {
     expect(find.text('Months due: ${month.previous().label}'), findsOneWidget);
     await tap(tester, find.text('Save'));
     expect(find.textContaining('CF-00002'), findsOneWidget);
-    expect(find.text('Remaining dues: ৳0'), findsOneWidget);
+    expect(find.text('Dues as of today: ৳0'), findsOneWidget);
     await tap(tester, find.text('Close'));
     await tap(tester, find.text('Mina'));
     expect(find.text('1000'), findsOneWidget);
@@ -135,7 +135,7 @@ void main() {
     expect(find.text('Books'), findsOneWidget);
     expect(find.text('Workbook'), findsOneWidget);
     expect(find.text('৳20.46'), findsNWidgets(2));
-    expect(find.text('Remaining dues: ৳1000'), findsOneWidget);
+    expect(find.text('Dues as of today: ৳1000'), findsOneWidget);
   });
 
   testWidgets(
