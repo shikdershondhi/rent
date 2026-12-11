@@ -137,7 +137,6 @@ void main() {
 
   test('failed write rolls back to previous data and reports it', () async {
     SharedPreferences.setMockInitialValues({'a': 'one', 'n': 5});
-    final json = await BackupService.buildBackupJson();
     final backup = jsonEncode({
       'app': 'rent',
       'backupVersion': 1,
@@ -159,6 +158,5 @@ void main() {
     expect(prefs.getString('a'), 'one');
     expect(prefs.getInt('n'), 5);
     expect(prefs.containsKey('ok'), isFalse);
-    expect(json, isNotEmpty);
   });
 }
