@@ -1,29 +1,40 @@
 import 'package:flutter/material.dart';
 
+import 'screens/batches_screen.dart';
+
 class CoachingScreen extends StatelessWidget {
   const CoachingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/app_logo.png',
-                width: 32,
-                height: 32,
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child:
+                    Image.asset('assets/app_logo.png', width: 32, height: 32),
               ),
-            ),
-            const SizedBox(width: 10),
-            const Text('Coaching Fee Calculator'),
-          ],
+              const SizedBox(width: 10),
+              const Text('Coaching'),
+            ],
+          ),
+          bottom: const TabBar(tabs: [
+            Tab(text: 'Collect Fee'),
+            Tab(text: 'Dashboard'),
+            Tab(text: 'Batches'),
+          ]),
         ),
+        body: const TabBarView(children: [
+          Center(child: Text('Collect Fee')),
+          Center(child: Text('Dashboard')),
+          BatchesScreen(),
+        ]),
       ),
-      body: const Center(child: Text('Coaching')),
     );
   }
 }
