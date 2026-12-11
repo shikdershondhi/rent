@@ -212,7 +212,7 @@ class SettingsTab extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent),
                   ),
                   subtitle: const Text(
-                    'Permanently delete all saved invoices & reset counters.',
+                    'Delete saved rent invoices and older coaching invoices.',
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   onTap: () async {
@@ -221,7 +221,7 @@ class SettingsTab extends StatelessWidget {
                       builder: (context) => AlertDialog(
                         title: const Text('Clear All Archives?'),
                         content: const Text(
-                          'This will wipe all historical rent and coaching records permanently. This action cannot be reversed.',
+                          'This will delete saved rent invoices and older coaching invoices. Batches, students and payments are kept.',
                         ),
                         actions: [
                           TextButton(
