@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/batches_screen.dart';
+import 'screens/coaching_dashboard_screen.dart';
 import 'screens/collect_fee_screen.dart';
 
 class CoachingScreen extends StatelessWidget {
@@ -32,7 +33,7 @@ class CoachingScreen extends StatelessWidget {
         ),
         body: const TabBarView(children: [
           CollectFeeScreen(),
-          Center(child: Text('Dashboard')),
+          CoachingDashboardScreen(),
           BatchesScreen(),
         ]),
       ),
