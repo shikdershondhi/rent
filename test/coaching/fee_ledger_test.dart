@@ -137,4 +137,17 @@ void main() {
             asOf: mar),
         isEmpty);
   });
+
+  test('decimal fees settle exactly without phantom credit or partials', () {
+    final ledger =
+        FeeLedger.compute(student(fee: 333.33), [payment(999.99)], asOf: mar);
+    expect(ledger.months.map((m) => m.status), everyElement(MonthStatus.paid));
+    expect(ledger.outstanding, 0);
+    expect(ledger.advanceCredit, 0);
+    final small =
+        FeeLedger.compute(student(fee: 0.29), [payment(0.87)], asOf: mar);
+    expect(small.months.map((m) => m.status), everyElement(MonthStatus.paid));
+    expect(small.outstanding, 0);
+    expect(small.advanceCredit, 0);
+  });
 }

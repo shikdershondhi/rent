@@ -152,6 +152,14 @@ void main() {
     expect(controller.paymentsOf(student.id), hasLength(1));
   });
 
+  testWidgets('rounds an entered fee to two decimals', (tester) async {
+    await openBatches(tester);
+    await addBatch(tester, 'Batch A', '333.3333');
+    final controller =
+        tester.element(find.text('Batch A')).read<CoachingController>();
+    expect(controller.batches.single.defaultMonthlyFee, 333.33);
+  });
+
   testWidgets('payment menu Edit opens the payment form', (tester) async {
     final controller = CoachingController();
     addTearDown(controller.dispose);

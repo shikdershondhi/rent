@@ -40,6 +40,10 @@ class StudentLedger {
 }
 
 class FeeLedger {
+  // Arithmetic runs in integer paisa so decimal fees never leave float dust.
+  static int _paisa(double amount) => (amount * 100).round();
+  static double _taka(int paisa) => paisa / 100;
+
   static StudentLedger compute(Student s, List<Payment> payments,
       {required YearMonth asOf}) {
     final ordered = payments.toList()
@@ -47,8 +51,8 @@ class FeeLedger {
         final byDate = a.paidOn.compareTo(b.paidOn);
         return byDate == 0 ? a.createdAt.compareTo(b.createdAt) : byDate;
       });
-    var pool = ordered.fold(0.0, (sum, p) => sum + p.tuitionAmount);
-    var outstanding = 0.0;
+    var pool = ordered.fold(0, (sum, p) => sum + _paisa(p.tuitionAmount));
+    var outstanding = 0;
     final months = <MonthLedger>[];
     for (final month in YearMonth.range(s.startMonth, asOf)) {
       if (s.isInactiveIn(month)) {
@@ -56,7 +60,7 @@ class FeeLedger {
             month: month, fee: 0, covered: 0, status: MonthStatus.notBillable));
         continue;
       }
-      final fee = s.feeFor(month);
+      final fee = _paisa(s.feeFor(month));
       final covered = math.min(pool, fee);
       pool -= covered;
       outstanding += fee - covered;
@@ -66,10 +70,15 @@ class FeeLedger {
         _ => MonthStatus.unpaid,
       };
       months.add(MonthLedger(
-          month: month, fee: fee, covered: covered, status: status));
+          month: month,
+          fee: _taka(fee),
+          covered: _taka(covered),
+          status: status));
     }
     return StudentLedger(
-        months: months, outstanding: outstanding, advanceCredit: pool);
+        months: months,
+        outstanding: _taka(outstanding),
+        advanceCredit: _taka(pool));
   }
 
   static List<YearMonth> coverageOf(Student s, List<Payment> before, Payment p,

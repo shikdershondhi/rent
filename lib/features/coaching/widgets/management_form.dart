@@ -28,7 +28,8 @@ class MonthlyFeeField extends StatelessWidget {
             ? 'Enter a non-negative fee.'
             : null;
       },
-      onSaved: (value) => onSaved(double.parse(value!.trim())),
+      onSaved: (value) =>
+          onSaved(double.parse(double.parse(value!.trim()).toStringAsFixed(2))),
     );
   }
 }
