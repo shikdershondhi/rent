@@ -146,4 +146,16 @@ void main() {
     expect(next.invoiceId, 'CF-00011');
     expect(controller.allPaymentsNewestFirst.first.id, next.id);
   });
+
+  test('editing a payment recomputes its receipt coverage', () async {
+    await controller.load();
+    await controller.addBatch(batch);
+    await enroll('first');
+    final receipt = await pay('first', 1500);
+    expect(receipt.coverageSnapshot, 'Jan 2026 (full), Feb 2026 (500 of 1000)');
+    await controller.updatePayment(receipt.copyWith(tuitionAmount: 500));
+    final edited = controller.paymentsOf('first').single;
+    expect(edited.coverageSnapshot, 'Jan 2026 (500 of 1000)');
+    expect(edited.invoiceId, receipt.invoiceId);
+  });
 }

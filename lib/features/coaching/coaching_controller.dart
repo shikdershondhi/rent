@@ -149,22 +149,22 @@ class CoachingController extends ChangeNotifier {
             note: note,
             coverageSnapshot: '',
             createdAt: DateTime.now());
-        final month = currentMonth;
-        final coveredMonths =
-            FeeLedger.coverageOf(student, before, payment, asOf: month).toSet();
-        if (coveredMonths.isEmpty) {
-          return _repository
-              .addPayment(payment.copyWith(coverageSnapshot: 'Advance credit'));
-        }
-        final after =
-            FeeLedger.compute(student, [...before, payment], asOf: month);
-        final snapshot = after.months
-            .where((entry) => coveredMonths.contains(entry.month))
-            .map(_describeCoverage)
-            .join(', ');
-        return _repository
-            .addPayment(payment.copyWith(coverageSnapshot: snapshot));
+        return _repository.addPayment(payment.copyWith(
+            coverageSnapshot: _coverageSnapshot(student, before, payment)));
       });
+
+  String _coverageSnapshot(
+      Student student, List<Payment> others, Payment payment) {
+    final month = currentMonth;
+    final coveredMonths =
+        FeeLedger.coverageOf(student, others, payment, asOf: month).toSet();
+    if (coveredMonths.isEmpty) return 'Advance credit';
+    final after = FeeLedger.compute(student, [...others, payment], asOf: month);
+    return after.months
+        .where((entry) => coveredMonths.contains(entry.month))
+        .map(_describeCoverage)
+        .join(', ');
+  }
 
   static String _describeCoverage(MonthLedger entry) {
     String amount(double value) =>
@@ -176,8 +176,14 @@ class CoachingController extends ChangeNotifier {
     return '${month.label.substring(0, 3)} ${month.year} ($coverage)';
   }
 
-  Future<void> updatePayment(Payment payment) =>
-      _mutate(() => _repository.updatePayment(payment));
+  Future<Payment> updatePayment(Payment payment) => _mutate(() {
+        final student = _requireStudent(payment.studentId);
+        final others =
+            paymentsOf(payment.studentId).where((p) => p.id != payment.id);
+        return _repository.updatePayment(payment.copyWith(
+            coverageSnapshot:
+                _coverageSnapshot(student, others.toList(), payment)));
+      });
   Future<void> deletePayment(String id) =>
       _mutate(() => _repository.deletePayment(id));
 

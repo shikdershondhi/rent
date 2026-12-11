@@ -192,11 +192,11 @@ class CoachingRepository {
         return stored;
       });
 
-  Future<void> updatePayment(Payment payment) => _mutate((db) {
+  Future<Payment> updatePayment(Payment payment) => _mutate((db) {
         _validatePayment(db, payment);
         final index = _requireIndex(
             db.payments.indexWhere((p) => p.id == payment.id), 'Payment');
-        db.payments[index] =
+        return db.payments[index] =
             payment.copyWith(invoiceId: db.payments[index].invoiceId);
       });
 

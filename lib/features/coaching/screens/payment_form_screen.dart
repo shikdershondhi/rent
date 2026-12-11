@@ -78,12 +78,11 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             extras: extras,
             note: _note);
       } else {
-        saved = original.copyWith(
+        saved = await controller.updatePayment(original.copyWith(
             tuitionAmount: _tuition,
             paidOn: _paidOn,
             extras: extras,
-            note: _note);
-        await controller.updatePayment(saved);
+            note: _note));
       }
       if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       final student = controller.studentById(saved.studentId)!;

@@ -139,7 +139,7 @@ void main() {
   });
 
   testWidgets(
-      'editing preserves invoice and coverage and shows the updated balance',
+      'editing preserves invoice, refreshes coverage and shows the updated balance',
       (tester) async {
     const month = YearMonth(2025, 4);
     final controller = await openCollection(tester, month);
@@ -162,13 +162,14 @@ void main() {
     expect(find.text('First installment'), findsOneWidget);
     await enter(tester, 'Amount', '1150.678');
     await tap(tester, find.text('Save'));
-    expect(find.text('Covers: Apr 2025 (400 of 1000)'), findsOneWidget);
+    expect(find.text('Covers: Apr 2025 (full)'), findsOneWidget);
     expect(find.text('Advance credit: ৳150.68'), findsOneWidget);
     expect(find.text('৳1225.68'), findsOneWidget);
     final edited = controller.allPaymentsNewestFirst.single;
     expect(edited.id, original.id);
     expect(edited.invoiceId, original.invoiceId);
-    expect(edited.coverageSnapshot, original.coverageSnapshot);
+    expect(original.coverageSnapshot, 'Apr 2025 (400 of 1000)');
+    expect(edited.coverageSnapshot, 'Apr 2025 (full)');
     expect(edited.paidOn, original.paidOn);
     expect(edited.tuitionAmount, 1150.68);
     await tap(tester, find.text('Close'));

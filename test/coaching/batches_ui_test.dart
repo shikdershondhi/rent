@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rent/app.dart';
 import 'package:rent/features/coaching/coaching_controller.dart';
+import 'package:rent/features/coaching/models/batch.dart';
+import 'package:rent/features/coaching/models/student.dart';
 import 'package:rent/features/coaching/models/year_month.dart';
+import 'package:rent/features/coaching/screens/payment_form_screen.dart';
+import 'package:rent/features/coaching/screens/student_detail_screen.dart';
 import 'package:rent/features/dashboard/main_dashboard.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -146,5 +150,44 @@ void main() {
     expect(updated.isInactiveIn(month), isTrue);
     expect(updated.isInactiveIn(month.next()), isFalse);
     expect(controller.paymentsOf(student.id), hasLength(1));
+  });
+
+  testWidgets('payment menu Edit opens the payment form', (tester) async {
+    final controller = CoachingController();
+    addTearDown(controller.dispose);
+    await controller.load();
+    final batch = await controller.addBatch(Batch(
+      id: '',
+      name: 'Batch A',
+      classGrade: '',
+      session: '',
+      schedule: '',
+      notes: '',
+      defaultMonthlyFee: 1000,
+      createdAt: DateTime(2025),
+    ));
+    final month = YearMonth.fromDate(DateTime.now());
+    final student = await controller.addStudent(Student(
+      id: '',
+      batchId: batch.id,
+      name: 'Student A',
+      rollId: '',
+      guardianName: '',
+      phone: '',
+      notes: '',
+      startMonth: month,
+      feeHistory: [FeeChange(fromMonth: month, amount: 1000)],
+      inactivePeriods: const [],
+      createdAt: DateTime(2025),
+    ));
+    await controller.recordPayment(
+        studentId: student.id, tuitionAmount: 100, paidOn: DateTime.now());
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+        value: controller,
+        child: MaterialApp(home: StudentDetailScreen(studentId: student.id))));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Payment actions'));
+    await tap(tester, find.text('Edit').last);
+    expect(find.byType(PaymentFormScreen), findsOneWidget);
   });
 }
