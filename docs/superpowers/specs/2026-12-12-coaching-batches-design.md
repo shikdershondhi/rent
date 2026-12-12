@@ -226,3 +226,49 @@ lib/core/backup/ backup_service.dart     # prefs dump/restore + file I/O
 
 ID generation, exact widget decomposition, styling consistent with `core/theme.dart`,
 search/sort details, month-selector widget, error copy.
+
+---
+
+## Revision 2 — month selection, search, UI refresh (approved 2026-12-12)
+
+**Why:** user feedback after first build: batch dropdown looks off, no student
+search on Collect Fee, user wants to say *which month* a payment is for, and
+wants Collect Fee redesigned and the coaching UI more modern.
+
+### Month selection (user chose A: tick months)
+
+- `Payment` gains `forMonths` (list of `YYYY-MM`). Absent/empty = auto (old
+  behaviour). Existing payments keep working.
+- Ledger allocation, payments processed oldest `paidOn` first (then `createdAt`):
+  1. Tuition fills the payment's ticked months first, earliest first, each up
+     to its remaining fee. Ticked months that are before start or inactive are
+     skipped.
+  2. Leftover fills oldest unpaid billable month ≤ `asOf` (FIFO).
+  3. Remaining is advance credit (later months fill FIFO as they come due).
+  - Money ticked for a month after `asOf` stays reserved for that month; it is
+    counted in `advanceCredit` and never pays older dues.
+  - With no ticked months anywhere the result equals the old pooled FIFO.
+- Selectable months in the form: start..current+3, billable only, excluding
+  fully paid months (a month paid by the payment being edited stays
+  selectable). Ticking fills Amount with the ticked months' remaining sum;
+  editable. Nothing ticked → Amount defaults to outstanding (old behaviour).
+- Receipt coverage text lists months actually covered, including future ones.
+
+### Search
+
+Search field (name, roll, phone; case-insensitive substring) on Collect Fee
+and Dashboard, plus status filter chips on Collect Fee.
+
+### UI refresh (coaching screens only; rent untouched)
+
+- Batch dropdowns replaced by a gradient batch card that opens a bottom-sheet
+  batch picker (name, fee, student count). Used on Collect Fee, Dashboard and
+  the student form's batch field.
+- Shared widgets: status pill (Paid green, Partial amber, Unpaid rose, Not
+  billable grey), initials avatar, stat tile, search field.
+- Collect Fee: batch card, two stat tiles (collected / due this month),
+  search, filter chips (All/Unpaid/Partial/Paid with counts), student cards.
+- Payment form: cards — "Paying for" month grid, large amount with breakdown,
+  date/charges/note; primary "Save & show receipt" button.
+- Batches, batch detail, dashboard, student detail restyled with same widgets.
+- Palette stays indigo/emerald from `core/theme.dart`.
