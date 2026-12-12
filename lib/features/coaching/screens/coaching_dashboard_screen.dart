@@ -5,9 +5,14 @@ import '../coaching_controller.dart';
 import '../domain/batch_summary.dart';
 import '../domain/fee_ledger.dart';
 import '../models/year_month.dart';
+import '../widgets/batch_picker.dart';
+import '../widgets/coaching_card.dart';
+import '../widgets/initials_avatar.dart';
 import '../widgets/management_form.dart';
 import '../widgets/month_picker.dart';
-import '../widgets/month_status_chip.dart';
+import '../widgets/stat_tile.dart';
+import '../widgets/status_pill.dart';
+import '../widgets/student_search_field.dart';
 import 'student_detail_screen.dart';
 
 class CoachingDashboardScreen extends StatefulWidget {
@@ -23,9 +28,20 @@ class _CoachingDashboardScreenState extends State<CoachingDashboardScreen>
   String? _batchId;
   YearMonth? _month;
   MonthStatus? _filter;
+  String _query = '';
 
   @override
   bool get wantKeepAlive => true;
+
+  Future<void> _pickBatch() async {
+    final id = await showBatchPicker(context, selectedId: _batchId);
+    if (mounted && id != null && id != _batchId) {
+      setState(() {
+        _batchId = id;
+        _query = '';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,100 +50,139 @@ class _CoachingDashboardScreenState extends State<CoachingDashboardScreen>
     if (!controller.isLoaded) {
       return const Center(child: CircularProgressIndicator());
     }
-    final batches = controller.batches;
-    if (batches.isEmpty) {
+    if (controller.batches.isEmpty) {
       return const Center(child: Text('Add a batch in the Batches tab'));
     }
     final batch = _batchId == null ? null : controller.batchById(_batchId!);
     final month = _month ?? controller.currentMonth;
-    final summary =
-        batch == null ? null : controller.summaryFor(batch.id, month);
-    final rows = summary?.rows ?? const <StudentMonthRow>[];
-    final filtered = _filter == null
-        ? [
-            ...rows.where((row) => row.status != MonthStatus.notBillable),
-            ...rows.where((row) => row.status == MonthStatus.notBillable),
-          ]
-        : rows.where((row) => row.status == _filter).toList();
-    return CustomScrollView(slivers: [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-        sliver: SliverList.list(children: [
-          DropdownButtonFormField<String>(
-            initialValue: batch?.id,
-            decoration: const InputDecoration(labelText: 'Batch'),
-            hint: const Text('Select a batch'),
-            isExpanded: true,
-            items: [
-              for (final item in batches)
-                DropdownMenuItem(
-                    value: item.id,
-                    child: Text(item.name, overflow: TextOverflow.ellipsis)),
-            ],
-            onChanged: (id) => setState(() => _batchId = id),
-          ),
-          if (summary != null) ...[
-            const SizedBox(height: 12),
-            MonthPickerField(
-                label: 'Month',
-                value: month,
-                onChanged: (selected) => setState(() => _month = selected)),
-            const SizedBox(height: 12),
-            Text(
-                'Paid ${summary.paid} · Partial ${summary.partial} · Unpaid ${summary.unpaid}',
-                style: Theme.of(context).textTheme.titleMedium),
-            Text(
-                'Collected ৳${paymentAmountText(summary.collected)} · Expected ৳${paymentAmountText(summary.expected)}'),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, children: [
-              for (final status in [
-                null,
-                MonthStatus.paid,
-                MonthStatus.partial,
-                MonthStatus.unpaid
-              ])
-                ChoiceChip(
-                  label: Text(status?.label ?? 'All'),
-                  selected: _filter == status,
-                  onSelected: (_) => setState(() => _filter = status),
+    final summary = batch == null
+        ? null
+        : controller.summaryFor(batch.id, month);
+    final rows = (summary?.rows ?? const <StudentMonthRow>[]).where(
+      (row) =>
+          (_filter == null || row.status == _filter) &&
+          matchesStudentQuery(row.student, _query),
+    );
+    final filtered = [
+      ...rows.where((row) => row.status != MonthStatus.notBillable),
+      ...rows.where((row) => row.status == MonthStatus.notBillable),
+    ];
+    return CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                BatchPickerCard(
+                  batch: batch,
+                  studentCount: summary?.rows.length ?? 0,
+                  onTap: _pickBatch,
                 ),
-            ]),
-          ],
-        ]),
-      ),
-      if (summary != null && filtered.isEmpty)
-        SliverToBoxAdapter(
-            child: Center(
-                child: Text(rows.isEmpty
-                    ? 'No students yet'
-                    : 'No matching students'))),
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        sliver: SliverList.builder(
-          itemCount: filtered.length,
-          itemBuilder: (_, index) => _StudentRow(row: filtered[index]),
+                if (summary != null) ...[
+                  const SizedBox(height: 14),
+                  MonthPickerField(
+                    label: 'Month',
+                    value: month,
+                    onChanged: (value) => setState(() => _month = value),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: StatTile(
+                          label: 'Paid',
+                          value: '${summary.paid}',
+                        ),
+                      ),
+                      Expanded(
+                        child: StatTile(
+                          label: 'Partial',
+                          value: '${summary.partial}',
+                        ),
+                      ),
+                      Expanded(
+                        child: StatTile(
+                          label: 'Unpaid',
+                          value: '${summary.unpaid}',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  BatchTotalsRow(summary),
+                  const SizedBox(height: 14),
+                  StudentSearchField(
+                    key: ValueKey(batch!.id),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final status in [
+                        null,
+                        MonthStatus.paid,
+                        MonthStatus.partial,
+                        MonthStatus.unpaid,
+                      ])
+                        ChoiceChip(
+                          label: Text(status?.label ?? 'All'),
+                          selected: _filter == status,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() => _filter = status),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
-      ),
-    ]);
+        if (summary != null && filtered.isEmpty)
+          SliverToBoxAdapter(
+            child: Center(
+              child: Text(
+                summary.rows.isEmpty
+                    ? 'No students yet'
+                    : 'No matching students',
+              ),
+            ),
+          ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          sliver: SliverList.separated(
+            itemCount: filtered.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (_, index) => _StudentRow(row: filtered[index]),
+          ),
+        ),
+      ],
+    );
   }
 }
 
 class _StudentRow extends StatelessWidget {
-  final StudentMonthRow row;
   const _StudentRow({required this.row});
 
+  final StudentMonthRow row;
+
   @override
-  Widget build(BuildContext context) => Card(
-        child: ListTile(
-          title: Text(row.student.name),
-          subtitle: Text(
-              'Outstanding today: ৳${paymentAmountText(row.outstandingToday)}'),
-          trailing: MonthStatusChip(row.status),
-          onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                  builder: (_) =>
-                      StudentDetailScreen(studentId: row.student.id))),
+  Widget build(BuildContext context) => CoachingCard(
+    child: ListTile(
+      leading: InitialsAvatar(row.student.name, status: row.status),
+      title: Text(row.student.name),
+      subtitle: Text('Outstanding today: ${takaText(row.outstandingToday)}'),
+      trailing: StatusPill(row.status, uppercase: false),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => StudentDetailScreen(studentId: row.student.id),
         ),
-      );
+      ),
+    ),
+  );
 }

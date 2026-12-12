@@ -54,8 +54,9 @@ void main() {
     dashboardTabNotifier.value = 0;
   });
 
-  testWidgets('adds a batch and student and protects the occupied batch',
-      (tester) async {
+  testWidgets('adds a batch and student and protects the occupied batch', (
+    tester,
+  ) async {
     await openBatches(tester);
     await addBatch(tester, 'Batch A', '1000');
     await tap(tester, find.text('Batch A'));
@@ -85,58 +86,81 @@ void main() {
     expect(find.text('Batch A'), findsOneWidget);
   });
 
-  testWidgets('moves a student and applies a fee change from the chosen month',
-      (tester) async {
-    await openBatches(tester);
-    await addBatch(tester, 'Batch A', '1000');
-    await addBatch(tester, 'Batch B', '2500');
-    await tap(tester, find.text('Batch A'));
-    await addStudent(tester);
-    await tap(tester, find.byTooltip('Student actions'));
-    await tap(tester, find.text('Edit'));
-    await tap(tester, find.byType(DropdownButtonFormField<String>));
-    await tap(tester, find.text('Batch B').hitTestable());
-    await enter(tester, 'Monthly fee', '1200');
-    await tap(tester, find.text('Save'));
-    expect(find.text('Apply from which month?'), findsOneWidget);
-    final today = YearMonth.fromDate(DateTime.now());
-    await tap(
+  testWidgets(
+    'moves a student and applies a fee change from the chosen month',
+    (tester) async {
+      await openBatches(tester);
+      await addBatch(tester, 'Batch A', '1000');
+      await addBatch(tester, 'Batch B', '2500');
+      await tap(tester, find.text('Batch A'));
+      await addStudent(tester);
+      await tap(tester, find.byTooltip('Student actions'));
+      await tap(tester, find.text('Edit'));
+      final batchField = find.byKey(const Key('student-batch-field'));
+      final destination = tester
+          .element(batchField)
+          .read<CoachingController>()
+          .batches
+          .singleWhere((batch) => batch.name == 'Batch B');
+      await tap(tester, batchField);
+      expect(find.text('Select batch'), findsOneWidget);
+      await tap(tester, find.byKey(Key('batch-option-${destination.id}')));
+      expect(
+        find.descendant(of: batchField, matching: find.text('Batch B')),
+        findsOneWidget,
+      );
+      await enter(tester, 'Monthly fee', '1200');
+      await tap(tester, find.text('Save'));
+      expect(find.text('Apply from which month?'), findsOneWidget);
+      final today = YearMonth.fromDate(DateTime.now());
+      await tap(
         tester,
         find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.byTooltip('Next month')));
-    await tap(tester, find.text('Apply'));
-    expect(find.text('Student A'), findsNothing);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tap(tester, find.text('Batch B'));
-    expect(find.text('Student A'), findsOneWidget);
+          of: find.byType(AlertDialog),
+          matching: find.byTooltip('Next month'),
+        ),
+      );
+      await tap(tester, find.text('Apply'));
+      expect(find.text('Student A'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Batch B'));
+      expect(find.text('Student A'), findsOneWidget);
 
-    final controller =
-        tester.element(find.text('Student A')).read<CoachingController>();
-    final student = controller.studentsIn(controller.batches.last.id).single;
-    expect(student.feeFor(today), 1000);
-    expect(student.feeFor(today.next()), 1200);
-  });
+      final controller = tester
+          .element(find.text('Student A'))
+          .read<CoachingController>();
+      final student = controller.studentsIn(controller.batches.last.id).single;
+      expect(student.feeFor(today), 1000);
+      expect(student.feeFor(today.next()), 1200);
+    },
+  );
 
-  testWidgets('protects a student with payments and supports reactivation',
-      (tester) async {
+  testWidgets('protects a student with payments and supports reactivation', (
+    tester,
+  ) async {
     await openBatches(tester);
     await addBatch(tester, 'Batch A', '1000');
     await tap(tester, find.text('Batch A'));
     await addStudent(tester);
-    final controller =
-        tester.element(find.text('Student A')).read<CoachingController>();
+    final controller = tester
+        .element(find.text('Student A'))
+        .read<CoachingController>();
     final student = controller.studentsIn(controller.batches.single.id).single;
     await controller.recordPayment(
-        studentId: student.id, tuitionAmount: 100, paidOn: DateTime.now());
+      studentId: student.id,
+      tuitionAmount: 100,
+      paidOn: DateTime.now(),
+    );
     await tester.pumpAndSettle();
 
     await tap(tester, find.byTooltip('Student actions'));
     await tap(tester, find.text('Delete'));
     await tap(tester, find.widgetWithText(TextButton, 'Delete'));
-    expect(find.text('This student has payments. Mark them inactive instead.'),
-        findsOneWidget);
+    expect(
+      find.text('This student has payments. Mark them inactive instead.'),
+      findsOneWidget,
+    );
     await tap(tester, find.text('Mark inactive'));
     await tap(tester, find.text('Apply'));
     expect(find.text('Inactive'), findsOneWidget);
@@ -152,23 +176,28 @@ void main() {
     expect(controller.paymentsOf(student.id), hasLength(1));
   });
 
-  testWidgets('hub shows a banner when coaching data cannot be loaded',
-      (tester) async {
+  testWidgets('hub shows a banner when coaching data cannot be loaded', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({'coaching_db_v1': '{broken'});
     await tester.pumpWidget(const RentApp());
     await tester.pumpAndSettle();
     await tap(tester, find.text('Coaching').hitTestable());
     expect(
-        find.text('Coaching data could not be loaded. '
-            'Restore a backup to continue.'),
-        findsOneWidget);
+      find.text(
+        'Coaching data could not be loaded. '
+        'Restore a backup to continue.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('rounds an entered fee to two decimals', (tester) async {
     await openBatches(tester);
     await addBatch(tester, 'Batch A', '333.3333');
-    final controller =
-        tester.element(find.text('Batch A')).read<CoachingController>();
+    final controller = tester
+        .element(find.text('Batch A'))
+        .read<CoachingController>();
     expect(controller.batches.single.defaultMonthlyFee, 333.33);
   });
 
@@ -176,36 +205,49 @@ void main() {
     final controller = CoachingController();
     addTearDown(controller.dispose);
     await controller.load();
-    final batch = await controller.addBatch(Batch(
-      id: '',
-      name: 'Batch A',
-      classGrade: '',
-      session: '',
-      schedule: '',
-      notes: '',
-      defaultMonthlyFee: 1000,
-      createdAt: DateTime(2025),
-    ));
+    final batch = await controller.addBatch(
+      Batch(
+        id: '',
+        name: 'Batch A',
+        classGrade: '',
+        session: '',
+        schedule: '',
+        notes: '',
+        defaultMonthlyFee: 1000,
+        createdAt: DateTime(2025),
+      ),
+    );
     final month = YearMonth.fromDate(DateTime.now());
-    final student = await controller.addStudent(Student(
-      id: '',
-      batchId: batch.id,
-      name: 'Student A',
-      rollId: '',
-      guardianName: '',
-      phone: '',
-      notes: '',
-      startMonth: month,
-      feeHistory: [FeeChange(fromMonth: month, amount: 1000)],
-      inactivePeriods: const [],
-      createdAt: DateTime(2025),
-    ));
-    await controller.recordPayment(
-        studentId: student.id, tuitionAmount: 100, paidOn: DateTime.now());
-    await tester.pumpWidget(ChangeNotifierProvider.value(
+    final student = await controller.addStudent(
+      Student(
+        id: '',
+        batchId: batch.id,
+        name: 'Student A',
+        rollId: '',
+        guardianName: '',
+        phone: '',
+        notes: '',
+        startMonth: month,
+        feeHistory: [FeeChange(fromMonth: month, amount: 1000)],
+        inactivePeriods: const [],
+        createdAt: DateTime(2025),
+      ),
+    );
+    final payment = await controller.recordPayment(
+      studentId: student.id,
+      tuitionAmount: 100,
+      forMonths: [month.next()],
+      paidOn: DateTime.now(),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
         value: controller,
-        child: MaterialApp(home: StudentDetailScreen(studentId: student.id))));
+        child: MaterialApp(home: StudentDetailScreen(studentId: student.id)),
+      ),
+    );
     await tester.pumpAndSettle();
+    expect(find.text('For: ${month.next().label}'), findsOneWidget);
+    expect(find.text('Covers: ${payment.coverageSnapshot}'), findsOneWidget);
     await tap(tester, find.byTooltip('Payment actions'));
     await tap(tester, find.text('Edit').last);
     expect(find.byType(PaymentFormScreen), findsOneWidget);

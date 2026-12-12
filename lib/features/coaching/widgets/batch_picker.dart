@@ -42,7 +42,7 @@ class BatchPickerCard extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                _BatchBadge(name: selected?.name, onGradient: true),
+                BatchBadge(name: selected?.name, onGradient: true),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -99,17 +99,16 @@ class BatchPickerCard extends StatelessWidget {
   }
 }
 
-class _BatchBadge extends StatelessWidget {
-  const _BatchBadge({this.name, this.onGradient = false});
+class BatchBadge extends StatelessWidget {
+  const BatchBadge({required this.name, this.onGradient = false, super.key});
 
   final String? name;
   final bool onGradient;
 
   @override
   Widget build(BuildContext context) {
-    final color = onGradient
-        ? Colors.white
-        : Theme.of(context).colorScheme.primary;
+    final colors = Theme.of(context).colorScheme;
+    final color = onGradient ? Colors.white : colors.onPrimaryContainer;
     final trimmedName = name?.trim() ?? '';
     return ExcludeSemantics(
       child: Container(
@@ -117,7 +116,14 @@ class _BatchBadge extends StatelessWidget {
         height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: onGradient ? 0.22 : 0.12),
+          color: onGradient ? Colors.white.withValues(alpha: 0.22) : null,
+          gradient: onGradient
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [colors.primaryContainer, colors.tertiaryContainer],
+                ),
           borderRadius: BorderRadius.circular(12),
         ),
         child: trimmedName.isEmpty
@@ -173,7 +179,7 @@ Future<String?> showBatchPicker(BuildContext context, {String? selectedId}) {
                     return ListTile(
                       key: Key('batch-option-${batch.id}'),
                       selected: selected,
-                      leading: _BatchBadge(name: batch.name),
+                      leading: BatchBadge(name: batch.name),
                       title: Text(batch.name),
                       subtitle: Text(
                         _batchDetails(

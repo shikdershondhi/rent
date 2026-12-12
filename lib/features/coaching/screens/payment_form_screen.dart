@@ -5,6 +5,7 @@ import '../coaching_controller.dart';
 import '../data/coaching_repository.dart';
 import '../models/payment.dart';
 import '../models/year_month.dart';
+import '../widgets/coaching_card.dart';
 import '../widgets/initials_avatar.dart';
 import '../widgets/management_form.dart';
 import '../widgets/month_grid.dart';
@@ -196,7 +197,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             ),
           ],
         ),
-        _FormCard(
+        CoachingSection(
           label: 'PAYING FOR',
           children: [
             if (months.isEmpty)
@@ -219,7 +220,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
               ),
           ],
         ),
-        _FormCard(
+        CoachingSection(
           label: 'AMOUNT RECEIVED',
           children: [
             TextFormField(
@@ -252,7 +253,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
             ],
           ],
         ),
-        _FormCard(
+        CoachingSection(
           children: [
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -322,47 +323,6 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _FormCard extends StatelessWidget {
-  const _FormCard({this.label, required this.children});
-
-  final String? label;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card.outlined(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (label != null) ...[
-              Text(
-                label!,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1,
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            ...children,
-          ],
-        ),
-      ),
     );
   }
 }

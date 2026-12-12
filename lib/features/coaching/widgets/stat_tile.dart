@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../domain/batch_summary.dart';
+import 'management_form.dart';
+
 class StatTile extends StatelessWidget {
   const StatTile({
     required this.label,
@@ -48,4 +51,23 @@ class StatTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class BatchTotalsRow extends StatelessWidget {
+  const BatchTotalsRow(this.summary, {super.key});
+
+  final BatchMonthSummary summary;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 8,
+    children: [
+      Expanded(
+        child: StatTile(label: 'Collected', value: takaText(summary.collected)),
+      ),
+      Expanded(
+        child: StatTile(label: 'Expected', value: takaText(summary.expected)),
+      ),
+    ],
+  );
 }
