@@ -70,6 +70,7 @@ class AppTheme {
       secondary: secondaryEmerald,
       surface: surfaceLight,
       error: dangerRose,
+      outlineVariant: borderLight,
     ),
     scaffoldBackgroundColor: bgLight,
     appBarTheme: const AppBarTheme(
@@ -174,6 +175,7 @@ class AppTheme {
       secondary: secondaryEmerald,
       surface: surfaceDark,
       error: dangerRose,
+      outlineVariant: borderDark,
     ),
     scaffoldBackgroundColor: bgDark,
     appBarTheme: const AppBarTheme(
