@@ -10,6 +10,7 @@ import '../widgets/batch_picker.dart';
 import '../widgets/initials_avatar.dart';
 import '../widgets/management_form.dart';
 import '../widgets/stat_tile.dart';
+import '../widgets/status_filter_chips.dart';
 import '../widgets/status_pill.dart';
 import '../widgets/student_search_field.dart';
 import 'payment_form_screen.dart';
@@ -85,7 +86,6 @@ class _CollectionListState extends State<_CollectionList> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final summary = widget.summary;
     final rows =
         summary?.rows
@@ -132,34 +132,10 @@ class _CollectionListState extends State<_CollectionList> {
                     onChanged: (value) => setState(() => _query = value),
                   ),
                   const SizedBox(height: 6),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final (status, count) in [
-                          (null, summary.rows.length),
-                          (MonthStatus.unpaid, summary.unpaid),
-                          (MonthStatus.partial, summary.partial),
-                          (MonthStatus.paid, summary.paid),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text('${status?.label ?? 'All'} $count'),
-                              selected: _filter == status,
-                              showCheckmark: false,
-                              selectedColor: colors.inverseSurface,
-                              labelStyle: TextStyle(
-                                color: _filter == status
-                                    ? colors.onInverseSurface
-                                    : null,
-                              ),
-                              onSelected: (_) =>
-                                  setState(() => _filter = status),
-                            ),
-                          ),
-                      ],
-                    ),
+                  StatusFilterChips(
+                    summary: summary,
+                    selected: _filter,
+                    onChanged: (value) => setState(() => _filter = value),
                   ),
                 ],
               ],

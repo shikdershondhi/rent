@@ -42,6 +42,28 @@ void main() {
     expect(find.text('Add a batch in the Batches tab'), findsOneWidget);
   });
 
+  testWidgets('dashboard automatically displays the only batch', (
+    tester,
+  ) async {
+    final controller = CoachingController();
+    await controller.load();
+    await controller.addBatch(
+      Batch(
+        id: '',
+        name: 'Evening',
+        classGrade: '',
+        session: '',
+        schedule: '',
+        notes: '',
+        defaultMonthlyFee: 500,
+        createdAt: DateTime(2025),
+      ),
+    );
+    await openDashboard(tester);
+    expect(find.text('Evening'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'All 0'), findsOneWidget);
+  });
+
   testWidgets('filters monthly balances and opens a paid student’s history', (
     tester,
   ) async {
@@ -110,7 +132,7 @@ void main() {
       expect(find.text('Sam'), findsOneWidget);
       expect(find.text('Robin'), findsNothing);
     }
-    await tap(tester, find.widgetWithText(ChoiceChip, 'Unpaid'));
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Unpaid 1'));
     expect(find.text('No matching students'), findsOneWidget);
     await tester.enterText(search, '');
     await tester.pumpAndSettle();
@@ -125,9 +147,9 @@ void main() {
 
     await tap(tester, find.byTooltip('Previous month'));
     expect(find.text('Robin'), findsNothing);
-    await tap(tester, find.widgetWithText(ChoiceChip, 'All'));
+    await tap(tester, find.widgetWithText(ChoiceChip, 'All 2'));
     await tester.drag(
-      find.widgetWithText(ChoiceChip, 'All'),
+      find.widgetWithText(ChoiceChip, 'All 2'),
       const Offset(0, -220),
     );
     await tester.pumpAndSettle();
