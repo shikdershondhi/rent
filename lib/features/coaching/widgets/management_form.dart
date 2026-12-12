@@ -5,6 +5,15 @@ String feeText(double fee) => fee.toString().replaceFirst(RegExp(r'\.0$'), '');
 String paymentAmountText(double amount) =>
     feeText(double.parse(amount.toStringAsFixed(2)));
 
+String takaText(double amount) {
+  final parts = paymentAmountText(amount).split('.');
+  final whole = parts.first.replaceAllMapped(
+    RegExp(r'\d(?=(\d{3})+$)'),
+    (match) => '${match[0]},',
+  );
+  return '৳${[whole, ...parts.skip(1)].join('.')}';
+}
+
 class MonthlyFeeField extends StatelessWidget {
   final String label;
   final double initialFee;

@@ -8,6 +8,7 @@ import 'package:rent/features/coaching/models/student.dart';
 import 'package:rent/features/coaching/models/payment.dart';
 import 'package:rent/features/coaching/screens/payment_form_screen.dart';
 import 'package:rent/features/coaching/models/year_month.dart';
+import 'package:rent/features/coaching/widgets/stat_tile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> tap(WidgetTester tester, Finder target) async {
@@ -47,10 +48,10 @@ Future<CoachingController> openCollection(WidgetTester tester, YearMonth month,
       inactivePeriods: [],
       createdAt: DateTime(2025)));
   await tester.pumpAndSettle();
-  final dropdown = find.byType(DropdownButtonFormField<String>);
-  expect(dropdown, findsOneWidget);
-  await tap(tester, dropdown);
-  await tap(tester, find.text('Evening').hitTestable());
+  expect(find.text('Evening'), findsOneWidget);
+  await tap(tester, find.byKey(const Key('batch-picker-card')));
+  expect(find.text('Select batch'), findsOneWidget);
+  await tap(tester, find.byKey(Key('batch-option-${batch.id}')));
   return controller;
 }
 
@@ -63,11 +64,96 @@ Future<void> enter(WidgetTester tester, String label, String value) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('searching for a missing student shows the empty result', (
+    tester,
+  ) async {
+    await openCollection(tester, const YearMonth(2025, 4));
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No students match'), findsOneWidget);
+    expect(find.text('Mina'), findsNothing);
+    await tester.enterText(find.byType(TextField), '17');
+    await tester.pumpAndSettle();
+    expect(find.text('Mina'), findsOneWidget);
+  });
+
+  testWidgets(
+    'filters by current status and shows monthly totals independent of arrears',
+    (tester) async {
+      const month = YearMonth(2025, 4);
+      final controller = await openCollection(
+        tester,
+        month,
+        startMonth: month.previous(),
+      );
+      final batch = controller.batches.single;
+      final mina = controller.studentsIn(batch.id).single;
+      final paid = await controller.addStudent(
+        mina.copyWith(id: '', name: 'Sam', rollId: '02'),
+      );
+      await controller.recordPayment(
+        studentId: paid.id,
+        tuitionAmount: 2000,
+        paidOn: DateTime(2025, 4),
+      );
+      final partial = await controller.addStudent(
+        mina.copyWith(id: '', name: 'Robin', rollId: '03'),
+      );
+      await controller.recordPayment(
+        studentId: partial.id,
+        tuitionAmount: 1250,
+        paidOn: DateTime(2025, 4),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.widgetWithText(StatTile, 'Collected Apr'),
+          matching: find.text('৳1,250'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.widgetWithText(StatTile, 'Due Apr'),
+          matching: find.text('৳1,750'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Partial 1'), findsOneWidget);
+      expect(find.text('Paid 1'), findsOneWidget);
+      await tap(tester, find.text('Unpaid 1'));
+      expect(find.text('Roll 17 · Due ৳2,000'), findsOneWidget);
+      expect(find.text('Sam'), findsNothing);
+      expect(find.text('Robin'), findsNothing);
+      await tap(tester, find.text('All 3'));
+      expect(find.text('Sam'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'switches batches in the sheet and remembers the selection across tabs',
+    (tester) async {
+      final controller = await openCollection(tester, const YearMonth(2025, 4));
+      final second = await controller.addBatch(
+        controller.batches.single.copyWith(id: '', name: 'Morning'),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const Key('batch-picker-card')));
+      expect(find.text('৳1,000 / month · 0 students'), findsOneWidget);
+      await tap(tester, find.byKey(Key('batch-option-${second.id}')));
+      await tap(tester, find.text('Batches'));
+      await tap(tester, find.text('Collect Fee'));
+      expect(find.text('Morning'), findsOneWidget);
+      expect(find.text('No students yet'), findsOneWidget);
+      expect(find.text('Mina'), findsNothing);
+    },
+  );
+
   testWidgets('collects the current monthly fee and opens its receipt',
       (tester) async {
     final month = YearMonth.fromDate(DateTime.now());
     final controller = await openCollection(tester, month);
-    expect(find.text('Unpaid'), findsOneWidget);
+    expect(find.text('UNPAID'), findsOneWidget);
     await tap(tester, find.text('Mina'));
     expect(find.text('1000'), findsOneWidget);
     await tap(tester, find.text('Save'));
@@ -77,7 +163,7 @@ void main() {
     expect(find.text('Dues as of today: ৳0'), findsOneWidget);
     expect(controller.allPaymentsNewestFirst.single.tuitionAmount, 1000);
     await tap(tester, find.text('Close'));
-    expect(find.text('Paid'), findsOneWidget);
+    expect(find.text('PAID'), findsOneWidget);
   });
 
   testWidgets(
@@ -173,6 +259,6 @@ void main() {
     expect(edited.paidOn, original.paidOn);
     expect(edited.tuitionAmount, 1150.68);
     await tap(tester, find.text('Close'));
-    expect(find.text('Paid'), findsOneWidget);
+    expect(find.text('PAID'), findsOneWidget);
   });
 }
