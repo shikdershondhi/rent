@@ -8,7 +8,7 @@
 
 **Tech Stack:** Flutter, Dart ≥3.11, `provider`, `shared_preferences`, `flutter_test`. No new dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-12-coaching-batches-design.md`, section "Revision 2". Read it first.
+**Spec:** `dev-docs/superpowers/specs/2026-12-12-coaching-batches-design.md`, section "Revision 2". Read it first.
 
 ## Global Constraints
 

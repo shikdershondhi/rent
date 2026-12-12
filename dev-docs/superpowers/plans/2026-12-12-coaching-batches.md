@@ -8,7 +8,7 @@
 
 **Tech Stack:** Flutter, Dart ≥3.4.3, `provider`, `shared_preferences`, one new file-dialog package (Task 9), `flutter_test`.
 
-**Spec:** `docs/superpowers/specs/2026-12-12-coaching-batches-design.md` — read it first; it holds every behaviour rule. This plan pins names, files, order and tests.
+**Spec:** `dev-docs/superpowers/specs/2026-12-12-coaching-batches-design.md` — read it first; it holds every behaviour rule. This plan pins names, files, order and tests.
 
 ## Global Constraints
 
