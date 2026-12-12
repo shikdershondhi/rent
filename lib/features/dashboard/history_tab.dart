@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../home/home_controller.dart';
 import '../coaching/coaching_controller.dart';
+import '../coaching/models/payment.dart';
+import '../coaching/widgets/receipt_dialog.dart';
 
 class HistoryTab extends StatelessWidget {
   const HistoryTab({super.key});
@@ -280,17 +282,32 @@ class HistoryTab extends StatelessWidget {
 
   Widget _buildCoachingHistoryList(BuildContext context, ThemeData theme, bool isDark) {
     final controller = Provider.of<CoachingController>(context);
-    final history = controller.history;
+    final history = controller.legacyHistory;
+    final payments = controller.allPaymentsNewestFirst;
 
-    if (history.isEmpty) {
+    if (payments.isEmpty && history.isEmpty) {
       return _buildEmptyState(theme, Icons.school_rounded, 'No saved coaching invoices');
     }
 
+    final legacyHeaderCount = history.isEmpty ? 0 : 1;
+
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      itemCount: history.length,
+      itemCount: payments.length + legacyHeaderCount + history.length,
       itemBuilder: (context, index) {
-        final rawText = history[index];
+        if (index < payments.length) {
+          return _buildPaymentCard(context, theme, isDark, controller, payments[index]);
+        }
+        if (index == payments.length) {
+          return const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 12),
+            child: Text(
+              'Older invoices (read-only)',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.grey),
+            ),
+          );
+        }
+        final rawText = history[index - payments.length - legacyHeaderCount];
         final data = _parseInvoice(rawText);
 
         final invoiceId = data['Invoice ID'] ?? 'CF-N/A';
@@ -403,19 +420,6 @@ class HistoryTab extends StatelessWidget {
                             }
                           },
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
-                          tooltip: 'Delete invoice',
-                          onPressed: () async {
-                            final confirm = await _showDeleteConfirmDialog(context, theme, invoiceId);
-                            if (confirm == true) {
-                              await controller.removeHistoryAt(index);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Invoice deleted')),
-                              );
-                            }
-                          },
-                        ),
                       ],
                     ),
                   ],
@@ -425,6 +429,102 @@ class HistoryTab extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPaymentCard(
+    BuildContext context,
+    ThemeData theme,
+    bool isDark,
+    CoachingController controller,
+    Payment payment,
+  ) {
+    final student = controller.studentById(payment.studentId);
+    final batch = student == null ? null : controller.batchById(student.batchId);
+    final paidOn = payment.paidOn;
+    final date =
+        '${paidOn.year}-${paidOn.month.toString().padLeft(2, '0')}-${paidOn.day.toString().padLeft(2, '0')}';
+    final total = payment.total.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0{1,2}$'), '');
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: student == null || batch == null
+            ? null
+            : () => showReceiptDialog(
+                  context,
+                  payment: payment,
+                  student: student,
+                  batch: batch,
+                  ledgerAfter: controller.ledgerFor(student.id),
+                ),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      payment.invoiceId,
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    date,
+                    style: TextStyle(
+                      color: isDark ? Colors.white60 : Colors.black54,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                student?.name ?? 'Unknown student',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              if (batch != null) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.school_outlined, size: 16, color: Colors.grey),
+                    const SizedBox(width: 4),
+                    Text(
+                      batch.name,
+                      style: const TextStyle(color: Colors.grey, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              Text(
+                '৳$total',
+                style: TextStyle(
+                  color: theme.colorScheme.secondary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

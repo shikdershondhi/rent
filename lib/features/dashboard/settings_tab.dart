@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/backup/backup_service.dart';
 import '../../core/theme.dart';
 import '../home/home_controller.dart';
 import '../coaching/coaching_controller.dart';
@@ -17,7 +18,8 @@ class SettingsTab extends StatelessWidget {
     final coachingController = Provider.of<CoachingController>(context);
 
     final totalRentInvoices = rentController.history.length;
-    final totalCoachingInvoices = coachingController.history.length;
+    final totalCoachingInvoices = coachingController.legacyHistory.length +
+        coachingController.allPaymentsNewestFirst.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -194,6 +196,45 @@ class SettingsTab extends StatelessWidget {
           ),
           const SizedBox(height: 28),
 
+          // Section: Backup & Restore
+          _buildSectionHeader('Backup & Restore'),
+          const SizedBox(height: 12),
+          Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.upload_file_rounded),
+                  title: const Text(
+                    'Export backup',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: const Text(
+                    "The backup contains students' names and phone numbers. Keep it private.",
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  onTap: () => _exportBackup(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.restore_rounded),
+                  title: const Text(
+                    'Restore from backup',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: const Text(
+                    'Replaces all data on this phone with a backup file.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  onTap: () => _restoreBackup(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 28),
+
           // Section: Danger Zone
           _buildSectionHeader('System Actions'),
           const SizedBox(height: 12),
@@ -211,7 +252,7 @@ class SettingsTab extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.bold, color: Colors.redAccent),
                   ),
                   subtitle: const Text(
-                    'Permanently delete all saved invoices & reset counters.',
+                    'Delete saved rent invoices and older coaching invoices.',
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   onTap: () async {
@@ -220,7 +261,7 @@ class SettingsTab extends StatelessWidget {
                       builder: (context) => AlertDialog(
                         title: const Text('Clear All Archives?'),
                         content: const Text(
-                          'This will wipe all historical rent and coaching records permanently. This action cannot be reversed.',
+                          'This will delete saved rent invoices and older coaching invoices. Batches, students and payments are kept.',
                         ),
                         actions: [
                           TextButton(
@@ -241,9 +282,9 @@ class SettingsTab extends StatelessWidget {
 
                     if (confirm == true) {
                       await rentController.clearSavedHistory();
-                      await coachingController.clearSavedHistory();
+                      await coachingController.clearLegacyHistory();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('All historical databases cleared successfully.')),
+                        const SnackBar(content: Text('Saved invoices cleared.')),
                       );
                     }
                   },
@@ -290,6 +331,69 @@ class SettingsTab extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _exportBackup(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final saved = await BackupService.exportToFile();
+      if (saved) {
+        messenger.showSnackBar(const SnackBar(content: Text('Backup saved')));
+      }
+    } on BackupException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save backup.')),
+      );
+    }
+  }
+
+  Future<void> _restoreBackup(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final homeController = Provider.of<HomeController>(context, listen: false);
+    final coachingController =
+        Provider.of<CoachingController>(context, listen: false);
+    try {
+      final json = await BackupService.pickBackupFile();
+      if (json == null) return;
+      final summary = BackupService.parseAndValidate(json);
+      if (!context.mounted) return;
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Restore backup?'),
+          content: Text(
+            '${summary.batches} batches, ${summary.students} students, '
+            '${summary.payments} payments, ${summary.rentInvoices} rent invoices. '
+            'Replace all data on this phone?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Replace'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true) return;
+      await BackupService.restore(json);
+      await ThemePersistence.loadThemeMode();
+      await SettingsPersistence.loadSettings();
+      await homeController.reloadFromStorage();
+      await coachingController.load();
+      messenger.showSnackBar(const SnackBar(content: Text('Backup restored')));
+    } on BackupException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not restore backup.')),
+      );
+    }
   }
 
   Widget _buildSectionHeader(String title) {
