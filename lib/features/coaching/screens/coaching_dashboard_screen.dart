@@ -27,6 +27,7 @@ class CoachingDashboardScreen extends StatefulWidget {
 class _CoachingDashboardScreenState extends State<CoachingDashboardScreen>
     with AutomaticKeepAliveClientMixin {
   String? _batchId;
+  String? _searchBatchId;
   YearMonth? _month;
   MonthStatus? _filter;
   String _query = '';
@@ -37,10 +38,7 @@ class _CoachingDashboardScreenState extends State<CoachingDashboardScreen>
   Future<void> _pickBatch(String? selectedId) async {
     final id = await showBatchPicker(context, selectedId: selectedId);
     if (mounted && id != null && id != _batchId) {
-      setState(() {
-        _batchId = id;
-        if (id != selectedId) _query = '';
-      });
+      setState(() => _batchId = id);
     }
   }
 
@@ -52,11 +50,15 @@ class _CoachingDashboardScreenState extends State<CoachingDashboardScreen>
       return const Center(child: CircularProgressIndicator());
     }
     final batches = controller.batches;
+    final previous = _batchId == null ? null : controller.batchById(_batchId!);
+    final batch = previous ?? (batches.length == 1 ? batches.single : null);
+    if (_searchBatchId != batch?.id) {
+      _searchBatchId = batch?.id;
+      _query = '';
+    }
     if (batches.isEmpty) {
       return const Center(child: Text('Add a batch in the Batches tab'));
     }
-    final previous = _batchId == null ? null : controller.batchById(_batchId!);
-    final batch = previous ?? (batches.length == 1 ? batches.single : null);
     final month = _month ?? controller.currentMonth;
     final summary = batch == null
         ? null

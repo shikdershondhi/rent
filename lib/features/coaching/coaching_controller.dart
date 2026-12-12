@@ -225,17 +225,23 @@ class CoachingController extends ChangeNotifier {
     String? excludingPaymentId,
   }) {
     final today = currentMonth;
-    final payments = paymentsOf(
-      studentId,
-    ).where((p) => p.id != excludingPaymentId);
+    final gridEnd = today.next().next().next();
+    final payments = paymentsOf(studentId);
+    final edited = payments
+        .where((p) => p.id == excludingPaymentId)
+        .firstOrNull;
+    final ticks = edited?.forMonths.toSet() ?? const <YearMonth>{};
+    final lastTick = edited?.forMonths.lastOrNull;
     final ledger = FeeLedger.compute(
       _requireStudent(studentId),
-      payments.toList(),
-      asOf: today.next().next().next(),
+      payments.where((p) => p.id != excludingPaymentId).toList(),
+      asOf: lastTick != null && lastTick.isAfter(gridEnd) ? lastTick : gridEnd,
     );
     return [
       for (final entry in ledger.months)
-        if (entry.remaining > 0)
+        if ((!entry.month.isAfter(gridEnd) && entry.remaining > 0) ||
+            (ticks.contains(entry.month) &&
+                entry.status != MonthStatus.notBillable))
           PayableMonth(
             month: entry.month,
             fee: entry.fee,

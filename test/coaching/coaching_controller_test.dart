@@ -219,6 +219,33 @@ void main() {
   );
 
   test(
+    'editing keeps billable ticks covered by later payments or beyond the grid',
+    () async {
+      await controller.load();
+      await controller.addBatch(batch);
+      final student = await enroll('Student A');
+      const august = YearMonth(2026, 8);
+      final payment = await controller.recordPayment(
+        studentId: student.id,
+        tuitionAmount: 1000,
+        paidOn: DateTime(2026, 1, 5),
+        forMonths: [jan.previous(), jan, august],
+      );
+      await pay(student.id, 2000);
+      final months = controller.payableMonths(
+        student.id,
+        excludingPaymentId: payment.id,
+      );
+      expect(months.map((m) => m.month), [
+        jan,
+        ...YearMonth.range(mar, const YearMonth(2026, 6)),
+        august,
+      ]);
+      expect(months.map((m) => m.remaining), [0, 1000, 1000, 1000, 1000, 1000]);
+    },
+  );
+
+  test(
     'payable months show remaining fees through current month plus three',
     () async {
       await controller.load();

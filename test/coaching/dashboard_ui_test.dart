@@ -183,5 +183,19 @@ void main() {
     expect(stat('Paid', '0'), findsOneWidget);
     expect(stat('Partial', '0'), findsOneWidget);
     expect(stat('Unpaid', '2'), findsOneWidget);
+
+    final emptyBatch = await controller.addBatch(
+      batch.copyWith(id: '', name: 'Afternoon'),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.byKey(const Key('batch-picker-card')));
+    await tap(tester, find.byKey(Key('batch-option-${emptyBatch.id}')));
+    await tester.enterText(search, 'missing');
+    await tester.pumpAndSettle();
+    await controller.deleteBatch(emptyBatch.id);
+    await tester.pumpAndSettle();
+    expect(find.text('missing'), findsNothing);
+    expect(find.text('Sam'), findsOneWidget);
+    expect(find.text('Robin'), findsOneWidget);
   });
 }

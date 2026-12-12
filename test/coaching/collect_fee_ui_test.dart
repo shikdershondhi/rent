@@ -122,6 +122,10 @@ void main() {
     await openCollection(tester, const YearMonth(2025, 4));
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.byType(TextField)).label,
+      contains('Search students'),
+    );
     expect(find.text('No students match'), findsOneWidget);
     expect(find.text('Mina'), findsNothing);
     await tester.enterText(find.byType(TextField), '17');
@@ -279,6 +283,51 @@ void main() {
       expect(payment.tuitionAmount, 2000);
     },
   );
+
+  testWidgets('editing can clear a tick covered by a later automatic payment', (
+    tester,
+  ) async {
+    const jan = YearMonth(2026, 1);
+    final controller = await openCollection(
+      tester,
+      const YearMonth(2026, 3),
+      startMonth: jan,
+    );
+    final student = controller.studentsIn(controller.batches.single.id).single;
+    final original = await controller.recordPayment(
+      studentId: student.id,
+      tuitionAmount: 1000,
+      paidOn: DateTime(2026, 1, 5),
+      forMonths: [jan.previous(), jan],
+    );
+    await controller.recordPayment(
+      studentId: student.id,
+      tuitionAmount: 2000,
+      paidOn: DateTime(2026, 1, 10),
+    );
+    Navigator.of(tester.element(find.text('Mina'))).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PaymentFormScreen(studentId: student.id, payment: original),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final january = find.byKey(const Key('month-2026-01'));
+    final check = find.descendant(
+      of: january,
+      matching: find.byIcon(Icons.check),
+    );
+    expect(check, findsOneWidget);
+    await tap(tester, january);
+    expect(check, findsNothing);
+    expect(find.text('1000'), findsOneWidget);
+    await tap(tester, find.text('Save changes'));
+    final saved = controller
+        .paymentsOf(student.id)
+        .singleWhere((p) => p.id == original.id);
+    expect(saved.forMonths, isEmpty);
+    expect(saved.tuitionAmount, 1000);
+  });
 
   testWidgets(
     'a manual amount survives additional edits after choosing a month',

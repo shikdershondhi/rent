@@ -145,6 +145,7 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       student.id,
       excludingPaymentId: widget.payment?.id,
     );
+    _selected.retainAll(months.map((entry) => entry.month));
     final defaultAmount =
         widget.payment?.tuitionAmount ??
         (ledger.outstanding > 0 ? ledger.outstanding : monthlyFee);
