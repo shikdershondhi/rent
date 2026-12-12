@@ -40,38 +40,42 @@ void main() {
 
   test('batch survives JSON storage and can be copied', () {
     final batch = Batch(
-        id: 'b',
-        name: 'Batch A',
-        classGrade: '9',
-        session: '2026',
-        schedule: 'Monday',
-        defaultMonthlyFee: 1000,
-        notes: '',
-        createdAt: created);
+      id: 'b',
+      name: 'Batch A',
+      classGrade: '9',
+      session: '2026',
+      schedule: 'Monday',
+      defaultMonthlyFee: 1000,
+      notes: '',
+      createdAt: created,
+    );
     expect(Batch.fromJson(wire(batch.toJson())).toJson(), batch.toJson());
-    expect(batch.copyWith(name: 'Batch B').toJson(),
-        {...batch.toJson(), 'name': 'Batch B'});
+    expect(batch.copyWith(name: 'Batch B').toJson(), {
+      ...batch.toJson(),
+      'name': 'Batch B',
+    });
   });
 
   test('student uses effective fees and inclusive inactive periods', () {
     final student = Student(
-        id: 's',
-        batchId: 'b',
-        name: 'Student A',
-        rollId: '1',
-        guardianName: '',
-        phone: '0000000000',
-        notes: '',
-        startMonth: january,
-        feeHistory: [
-          FeeChange(fromMonth: january, amount: 1000),
-          FeeChange(fromMonth: april, amount: 1200)
-        ],
-        inactivePeriods: [
-          InactivePeriod(from: january, to: january.next()),
-          InactivePeriod(from: april, to: null)
-        ],
-        createdAt: created);
+      id: 's',
+      batchId: 'b',
+      name: 'Student A',
+      rollId: '1',
+      guardianName: '',
+      phone: '0000000000',
+      notes: '',
+      startMonth: january,
+      feeHistory: [
+        FeeChange(fromMonth: january, amount: 1000),
+        FeeChange(fromMonth: april, amount: 1200),
+      ],
+      inactivePeriods: [
+        InactivePeriod(from: january, to: january.next()),
+        InactivePeriod(from: april, to: null),
+      ],
+      createdAt: created,
+    );
     expect(student.feeFor(january.previous()), 1000);
     expect(student.feeFor(april.previous()), 1000);
     expect(student.feeFor(april), 1200);
@@ -85,9 +89,10 @@ void main() {
     expect(Student.fromJson(wire(student.toJson())).toJson(), student.toJson());
   });
 
-  test('payment preserves its receipt, date and separate charges through JSON',
-      () {
-    final payment = Payment(
+  test(
+    'payment preserves its receipt, date and separate charges through JSON',
+    () {
+      final payment = Payment(
         id: 'p',
         studentId: 's',
         invoiceId: '1',
@@ -96,10 +101,41 @@ void main() {
         extras: [ChargeLine(label: 'Books', amount: 35)],
         note: '',
         coverageSnapshot: 'January 2026',
-        createdAt: created);
-    expect(payment.total, 1035);
-    expect(payment.paidOn, DateTime(2026, 2, 2));
-    expect(payment.copyWith(extras: []).total, 1000);
-    expect(Payment.fromJson(wire(payment.toJson())).toJson(), payment.toJson());
+        createdAt: created,
+      );
+      expect(payment.total, 1035);
+      expect(payment.paidOn, DateTime(2026, 2, 2));
+      expect(payment.copyWith(extras: []).total, 1000);
+      expect(
+        Payment.fromJson(wire(payment.toJson())).toJson(),
+        payment.toJson(),
+      );
+    },
+  );
+
+  test('selected months are immutable, canonical and optional in JSON', () {
+    final input = [april, january, april];
+    final payment = Payment(
+      id: 'p',
+      studentId: 's',
+      invoiceId: '1',
+      paidOn: created,
+      tuitionAmount: 1000,
+      extras: [],
+      note: '',
+      coverageSnapshot: '',
+      createdAt: created,
+      forMonths: input,
+    );
+    input.clear();
+    expect(payment.forMonths, [january, april]);
+    expect(() => payment.forMonths.clear(), throwsUnsupportedError);
+    final json = wire(payment.toJson());
+    expect(json['forMonths'], ['2026-01', '2026-04']);
+    expect(Payment.fromJson(json).forMonths, [january, april]);
+    expect(payment.copyWith().forMonths, [january, april]);
+    expect(payment.copyWith(forMonths: [april]).forMonths, [april]);
+    json.remove('forMonths');
+    expect(Payment.fromJson(json).forMonths, isEmpty);
   });
 }

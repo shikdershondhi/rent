@@ -18,10 +18,11 @@ class CoachingController extends ChangeNotifier {
   List<String> _legacyHistory = const [];
   Future<void> _pending = Future.value();
 
-  CoachingController(
-      {CoachingRepository? repository, YearMonth Function()? clock})
-      : _repository = repository ?? CoachingRepository(),
-        _clock = clock ?? (() => YearMonth.fromDate(DateTime.now()));
+  CoachingController({
+    CoachingRepository? repository,
+    YearMonth Function()? clock,
+  }) : _repository = repository ?? CoachingRepository(),
+       _clock = clock ?? (() => YearMonth.fromDate(DateTime.now()));
 
   YearMonth get currentMonth => _clock();
   bool get isLoaded => _isLoaded;
@@ -38,11 +39,11 @@ class CoachingController extends ChangeNotifier {
   Student _requireStudent(String id) =>
       studentById(id) ?? (throw const CoachingException('Student not found.'));
 
-  List<Payment> get allPaymentsNewestFirst => _repository.payments.toList()
-    ..sort((a, b) {
-      final byDate = b.paidOn.compareTo(a.paidOn);
-      return byDate == 0 ? b.createdAt.compareTo(a.createdAt) : byDate;
-    });
+  List<Payment> get allPaymentsNewestFirst =>
+      _repository.payments.toList()..sort((a, b) {
+        final byDate = b.paidOn.compareTo(a.paidOn);
+        return byDate == 0 ? b.createdAt.compareTo(a.createdAt) : byDate;
+      });
 
   // Include reads used to derive a new receipt or student update in the queue.
   Future<T> _mutate<T>(Future<T> Function() action) {
@@ -56,25 +57,26 @@ class CoachingController extends ChangeNotifier {
   }
 
   Future<void> load() => _mutate(() async {
-        try {
-          _loadError = false;
-          await _repository.load();
-          final prefs = await SharedPreferences.getInstance();
-          _legacyHistory =
-              List.unmodifiable(prefs.getStringList(_legacyKey) ?? <String>[]);
-        } catch (_) {
-          _loadError = true;
-        }
-        _isLoaded = true;
-      });
+    try {
+      _loadError = false;
+      await _repository.load();
+      final prefs = await SharedPreferences.getInstance();
+      _legacyHistory = List.unmodifiable(
+        prefs.getStringList(_legacyKey) ?? <String>[],
+      );
+    } catch (_) {
+      _loadError = true;
+    }
+    _isLoaded = true;
+  });
 
   Future<void> clearLegacyHistory() => _mutate(() async {
-        final prefs = await SharedPreferences.getInstance();
-        if (!await prefs.remove(_legacyKey)) {
-          throw const CoachingException('Could not clear older invoices.');
-        }
-        _legacyHistory = const [];
-      });
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.remove(_legacyKey)) {
+      throw const CoachingException('Could not clear older invoices.');
+    }
+    _legacyHistory = const [];
+  });
 
   Future<Batch> addBatch(Batch batch) =>
       _mutate(() => _repository.addBatch(batch));
@@ -90,38 +92,45 @@ class CoachingController extends ChangeNotifier {
       _mutate(() => _repository.deleteStudent(id));
 
   Future<void> deactivateStudent(String id, YearMonth from) => _mutate(() {
-        final student = _requireStudent(id);
-        if (!student.isActive) {
-          throw const CoachingException('Student is already inactive.');
-        }
-        return _repository.updateStudent(student.copyWith(
-          inactivePeriods: [
-            ...student.inactivePeriods,
-            InactivePeriod(from: from)
-          ],
-        ));
-      });
+    final student = _requireStudent(id);
+    if (!student.isActive) {
+      throw const CoachingException('Student is already inactive.');
+    }
+    return _repository.updateStudent(
+      student.copyWith(
+        inactivePeriods: [
+          ...student.inactivePeriods,
+          InactivePeriod(from: from),
+        ],
+      ),
+    );
+  });
 
   Future<void> reactivateStudent(String id, YearMonth from) => _mutate(() {
-        final student = _requireStudent(id);
-        final open = student.inactivePeriods
-            .where((period) => period.to == null)
-            .firstOrNull;
-        if (open == null) {
-          throw const CoachingException('Student is already active.');
-        }
-        if (from.isBefore(open.from)) {
-          throw const CoachingException(
-              'Reactivation cannot precede deactivation.');
-        }
-        return _repository.updateStudent(student.copyWith(inactivePeriods: [
+    final student = _requireStudent(id);
+    final open = student.inactivePeriods
+        .where((period) => period.to == null)
+        .firstOrNull;
+    if (open == null) {
+      throw const CoachingException('Student is already active.');
+    }
+    if (from.isBefore(open.from)) {
+      throw const CoachingException(
+        'Reactivation cannot precede deactivation.',
+      );
+    }
+    return _repository.updateStudent(
+      student.copyWith(
+        inactivePeriods: [
           for (final period in student.inactivePeriods)
             if (period != open)
               period
             else
               InactivePeriod(from: open.from, to: from.previous()),
-        ]));
-      });
+        ],
+      ),
+    );
+  });
 
   Future<void> changeStudentFee(String id, double amount, YearMonth from) =>
       _mutate(() {
@@ -140,37 +149,44 @@ class CoachingController extends ChangeNotifier {
     required String studentId,
     required double tuitionAmount,
     required DateTime paidOn,
+    List<YearMonth> forMonths = const [],
     List<ChargeLine> extras = const [],
     String note = '',
-  }) =>
-      _mutate(() {
-        final student = _requireStudent(studentId);
-        final before = paymentsOf(studentId);
-        final payment = Payment(
-            id: '',
-            studentId: studentId,
-            invoiceId: '',
-            paidOn: paidOn,
-            tuitionAmount: tuitionAmount,
-            extras: extras,
-            note: note,
-            coverageSnapshot: '',
-            createdAt: DateTime.now());
-        return _repository.addPayment(payment.copyWith(
-            coverageSnapshot: _coverageSnapshot(student, before, payment)));
-      });
+  }) => _mutate(() {
+    final student = _requireStudent(studentId);
+    final before = paymentsOf(studentId);
+    final payment = Payment(
+      id: '',
+      studentId: studentId,
+      invoiceId: '',
+      paidOn: paidOn,
+      tuitionAmount: tuitionAmount,
+      forMonths: forMonths,
+      extras: extras,
+      note: note,
+      coverageSnapshot: '',
+      createdAt: DateTime.now(),
+    );
+    return _repository.addPayment(
+      payment.copyWith(
+        coverageSnapshot: _coverageSnapshot(student, before, payment),
+      ),
+    );
+  });
 
   String _coverageSnapshot(
-      Student student, List<Payment> others, Payment payment) {
-    final month = currentMonth;
-    final coveredMonths =
-        FeeLedger.coverageOf(student, others, payment, asOf: month).toSet();
+    Student student,
+    List<Payment> others,
+    Payment payment,
+  ) {
+    final coveredMonths = FeeLedger.coverageEntriesOf(
+      student,
+      others,
+      payment,
+      asOf: currentMonth,
+    );
     if (coveredMonths.isEmpty) return 'Advance credit';
-    final after = FeeLedger.compute(student, [...others, payment], asOf: month);
-    return after.months
-        .where((entry) => coveredMonths.contains(entry.month))
-        .map(_describeCoverage)
-        .join(', ');
+    return coveredMonths.map(_describeCoverage).join(', ');
   }
 
   static String _describeCoverage(MonthLedger entry) {
@@ -184,19 +200,50 @@ class CoachingController extends ChangeNotifier {
   }
 
   Future<Payment> updatePayment(Payment payment) => _mutate(() {
-        final student = _requireStudent(payment.studentId);
-        final others =
-            paymentsOf(payment.studentId).where((p) => p.id != payment.id);
-        return _repository.updatePayment(payment.copyWith(
-            coverageSnapshot:
-                _coverageSnapshot(student, others.toList(), payment)));
-      });
+    final student = _requireStudent(payment.studentId);
+    final others = paymentsOf(
+      payment.studentId,
+    ).where((p) => p.id != payment.id);
+    return _repository.updatePayment(
+      payment.copyWith(
+        coverageSnapshot: _coverageSnapshot(student, others.toList(), payment),
+      ),
+    );
+  });
   Future<void> deletePayment(String id) =>
       _mutate(() => _repository.deletePayment(id));
 
   StudentLedger ledgerFor(String studentId, {YearMonth? asOf}) =>
-      FeeLedger.compute(_requireStudent(studentId), paymentsOf(studentId),
-          asOf: asOf ?? currentMonth);
+      FeeLedger.compute(
+        _requireStudent(studentId),
+        paymentsOf(studentId),
+        asOf: asOf ?? currentMonth,
+      );
+
+  List<PayableMonth> payableMonths(
+    String studentId, {
+    String? excludingPaymentId,
+  }) {
+    final today = currentMonth;
+    final payments = paymentsOf(
+      studentId,
+    ).where((p) => p.id != excludingPaymentId);
+    final ledger = FeeLedger.compute(
+      _requireStudent(studentId),
+      payments.toList(),
+      asOf: today.next().next().next(),
+    );
+    return [
+      for (final entry in ledger.months)
+        if (entry.remaining > 0)
+          PayableMonth(
+            month: entry.month,
+            fee: entry.fee,
+            remaining: entry.remaining,
+            isFuture: entry.month.isAfter(today),
+          ),
+    ];
+  }
 
   BatchMonthSummary summaryFor(String batchId, [YearMonth? month]) {
     final today = currentMonth;
@@ -209,12 +256,15 @@ class CoachingController extends ChangeNotifier {
           ? FeeLedger.compute(student, payments, asOf: selected)
           : current;
       final entry = ledger.monthOf(selected);
-      rows.add(StudentMonthRow(
+      rows.add(
+        StudentMonthRow(
           student: student,
           status: entry?.status ?? MonthStatus.notBillable,
           fee: entry?.fee ?? 0,
           covered: entry?.covered ?? 0,
-          outstandingToday: current.outstanding));
+          outstandingToday: current.outstanding,
+        ),
+      );
     }
     return BatchMonthSummary(rows);
   }
