@@ -19,11 +19,12 @@ class MonthlyFeeField extends StatelessWidget {
   final double initialFee;
   final ValueChanged<double> onSaved;
 
-  const MonthlyFeeField(
-      {super.key,
-      required this.label,
-      required this.initialFee,
-      required this.onSaved});
+  const MonthlyFeeField({
+    super.key,
+    required this.label,
+    required this.initialFee,
+    required this.onSaved,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -48,13 +49,16 @@ class ManagementForm extends StatelessWidget {
   final String title;
   final List<Widget> fields;
   final VoidCallback? onSave;
+  final String? filledSaveLabel;
 
-  const ManagementForm(
-      {super.key,
-      required this.formKey,
-      required this.title,
-      required this.fields,
-      required this.onSave});
+  const ManagementForm({
+    super.key,
+    required this.formKey,
+    required this.title,
+    required this.fields,
+    required this.onSave,
+    this.filledSaveLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -66,14 +70,19 @@ class ManagementForm extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final field in fields)
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: field),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final field in fields)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: field,
+                  ),
+                if (filledSaveLabel != null)
+                  FilledButton(onPressed: onSave, child: Text(filledSaveLabel!))
+                else
                   ElevatedButton(onPressed: onSave, child: const Text('Save')),
-                ]),
+              ],
+            ),
           ),
         ),
       ),
