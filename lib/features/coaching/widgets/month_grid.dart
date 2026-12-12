@@ -53,7 +53,8 @@ class MonthGrid extends StatelessWidget {
         );
         return Semantics(
           key: Key('month-${entry.month.key}'),
-          checked: checked,
+          button: true,
+          selected: checked,
           child: Material(
             color: checked
                 ? Color.alphaBlend(

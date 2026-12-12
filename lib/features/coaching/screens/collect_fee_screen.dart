@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -26,8 +28,8 @@ class _CollectFeeScreenState extends State<CollectFeeScreen>
   @override
   bool get wantKeepAlive => true;
 
-  Future<void> _pickBatch() async {
-    final id = await showBatchPicker(context, selectedId: _batchId);
+  Future<void> _pickBatch(String? selectedId) async {
+    final id = await showBatchPicker(context, selectedId: selectedId);
     if (mounted && id != null) setState(() => _batchId = id);
   }
 
@@ -44,7 +46,6 @@ class _CollectFeeScreenState extends State<CollectFeeScreen>
     }
     final previous = _batchId == null ? null : controller.batchById(_batchId!);
     final batch = previous ?? (batches.length == 1 ? batches.single : null);
-    _batchId = batch?.id;
     final month = controller.currentMonth;
     final summary = batch == null
         ? null
@@ -54,7 +55,7 @@ class _CollectFeeScreenState extends State<CollectFeeScreen>
       picker: BatchPickerCard(
         batch: batch,
         studentCount: summary?.rows.length ?? 0,
-        onTap: _pickBatch,
+        onTap: () => _pickBatch(batch?.id),
       ),
       summary: summary,
       monthLabel: month.label.substring(0, 3),
@@ -119,7 +120,9 @@ class _CollectionListState extends State<_CollectionList> {
                       Expanded(
                         child: StatTile(
                           label: 'Due ${widget.monthLabel}',
-                          value: takaText(summary.expected - summary.collected),
+                          value: takaText(
+                            math.max(0, summary.expected - summary.collected),
+                          ),
                         ),
                       ),
                     ],

@@ -17,7 +17,9 @@ class InitialsAvatar extends StatelessWidget {
       if (words.first.isNotEmpty) words.first.characters.first,
       if (words.length > 1) words.last.characters.first,
     ].join().toUpperCase();
-    final color = status?.color ?? AppTheme.primaryIndigo;
+    final color =
+        status?.colorFor(Theme.of(context).colorScheme) ??
+        AppTheme.primaryIndigo;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return ExcludeSemantics(
       child: CircleAvatar(

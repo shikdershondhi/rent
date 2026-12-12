@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:rent/core/theme.dart';
 import 'package:rent/features/coaching/coaching_controller.dart';
 import 'package:rent/features/coaching/coaching_screen.dart';
+import 'package:rent/features/coaching/domain/batch_summary.dart';
 import 'package:rent/features/coaching/models/batch.dart';
 import 'package:rent/features/coaching/models/student.dart';
 import 'package:rent/features/coaching/models/payment.dart';
@@ -18,13 +19,33 @@ Future<void> tap(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+// Exercises the display boundary independently of the ledger's allocation cap.
+class _SurplusController extends CoachingController {
+  _SurplusController(YearMonth month) : super(clock: () => month);
+
+  @override
+  BatchMonthSummary summaryFor(String batchId, [YearMonth? month]) {
+    return BatchMonthSummary([
+      for (final row in super.summaryFor(batchId, month).rows)
+        StudentMonthRow(
+          student: row.student,
+          status: row.status,
+          fee: row.fee,
+          covered: row.fee + 100,
+          outstandingToday: 0,
+        ),
+    ]);
+  }
+}
+
 Future<CoachingController> openCollection(
   WidgetTester tester,
   YearMonth month, {
   YearMonth? startMonth,
   ThemeData? theme,
+  CoachingController? seededController,
 }) async {
-  final controller = CoachingController(clock: () => month);
+  final controller = seededController ?? CoachingController(clock: () => month);
   await controller.load();
   await tester.pumpWidget(
     ChangeNotifierProvider.value(
@@ -76,6 +97,24 @@ Future<void> enter(WidgetTester tester, String label, String value) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('monthly due is zero when collected exceeds expected', (
+    tester,
+  ) async {
+    const month = YearMonth(2025, 4);
+    await openCollection(
+      tester,
+      month,
+      seededController: _SurplusController(month),
+    );
+    expect(
+      find.descendant(
+        of: find.widgetWithText(StatTile, 'Due Apr'),
+        matching: find.text('৳0'),
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('searching for a missing student shows the empty result', (
     tester,
@@ -411,6 +450,11 @@ void main() {
       expect(find.text('75'), findsOneWidget);
       expect(find.text('Exam'), findsOneWidget);
       expect(find.text('First installment'), findsOneWidget);
+      final april = find.byKey(const Key('month-2025-04'));
+      await tap(tester, april);
+      expect(find.text('1000'), findsOneWidget);
+      await tap(tester, april);
+      expect(find.text('400'), findsOneWidget);
       await enter(tester, 'Amount', '1150.678');
       await tap(tester, find.text('Save changes'));
       expect(find.text('Covers: Apr 2025 (full)'), findsOneWidget);

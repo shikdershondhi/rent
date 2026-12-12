@@ -11,11 +11,11 @@ extension MonthStatusLabel on MonthStatus {
     MonthStatus.notBillable => 'Not billable',
   };
 
-  Color get color => switch (this) {
+  Color colorFor(ColorScheme colors) => switch (this) {
     MonthStatus.paid => AppTheme.secondaryEmerald,
     MonthStatus.partial => AppTheme.accentAmber,
     MonthStatus.unpaid => AppTheme.dangerRose,
-    MonthStatus.notBillable => Colors.grey,
+    MonthStatus.notBillable => colors.onSurfaceVariant,
   };
 }
 
@@ -28,9 +28,10 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = status.colorFor(Theme.of(context).colorScheme);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: status.color.withValues(alpha: dark ? 0.18 : 0.12),
+        color: color.withValues(alpha: dark ? 0.18 : 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Padding(
@@ -39,7 +40,7 @@ class StatusPill extends StatelessWidget {
           uppercase ? status.label.toUpperCase() : status.label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: Color.lerp(
-              status.color,
+              color,
               dark ? Colors.white : Colors.black,
               dark ? 0.5 : 0.45,
             ),

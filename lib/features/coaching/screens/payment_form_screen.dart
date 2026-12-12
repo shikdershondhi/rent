@@ -144,11 +144,11 @@ class _PaymentFormScreenState extends State<PaymentFormScreen> {
       student.id,
       excludingPaymentId: widget.payment?.id,
     );
-    final defaultAmount = ledger.outstanding > 0
-        ? ledger.outstanding
-        : monthlyFee;
+    final defaultAmount =
+        widget.payment?.tuitionAmount ??
+        (ledger.outstanding > 0 ? ledger.outstanding : monthlyFee);
     _amountController ??= TextEditingController(
-      text: paymentAmountText(widget.payment?.tuitionAmount ?? defaultAmount),
+      text: paymentAmountText(defaultAmount),
     );
     double selectedTotal(Set<YearMonth> selection) => months
         .where((entry) => selection.contains(entry.month))
