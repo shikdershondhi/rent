@@ -3,8 +3,8 @@
   --muted: #64748b;
   --paper: #f8fafc;
   --surface: #ffffff;
-  --indigo: #6366f1;
-  --indigo-deep: #3730a3;
+  --indigo: #006c70;
+  --indigo-deep: #004b50;
   --emerald: #10b981;
   --amber: #f59e0b;
   --rose: #f43f5e;
@@ -188,34 +188,6 @@ h3 {
   background: rgba(255, 255, 255, 0.78);
 }
 
-.hero-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 610px;
-  margin: 0;
-}
-
-.hero-metrics div {
-  padding: 18px;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.hero-metrics dt {
-  font-size: 32px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.hero-metrics dd {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .phone-stage {
   position: relative;
   display: grid;
@@ -365,39 +337,9 @@ h3 {
 }
 
 .feature-card {
-  min-height: 252px;
+  border-top: 4px solid #006c70;
   padding: 24px;
   border-radius: 22px;
-}
-
-.feature-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  margin-bottom: 26px;
-  border-radius: 14px;
-  color: #fff;
-  background: var(--slate);
-  font-weight: 900;
-}
-
-.feature-card:nth-child(2) .feature-icon,
-.feature-card:nth-child(6) .feature-icon {
-  background: var(--emerald);
-}
-
-.feature-card:nth-child(3) .feature-icon {
-  background: var(--amber);
-}
-
-.feature-card:nth-child(4) .feature-icon {
-  background: var(--indigo);
-}
-
-.feature-card:nth-child(5) .feature-icon {
-  background: var(--rose);
 }
 
 .feature-card p,
@@ -455,7 +397,7 @@ h3 {
 
 .release-panel .button-primary {
   flex: 0 0 auto;
-  background: var(--emerald);
+  background: var(--indigo);
   box-shadow: 0 16px 36px rgba(16, 185, 129, 0.28);
 }
 
@@ -578,13 +520,11 @@ h3 {
     max-width: 340px;
   }
 
-  .hero-metrics,
   .feature-grid,
   .steps {
     grid-template-columns: 1fr;
   }
 
-  .hero-metrics div,
   .feature-card,
   .steps article {
     border-radius: 18px;
