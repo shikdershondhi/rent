@@ -317,7 +317,7 @@ class SettingsTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Version 3.0',
+                  'Version 4.0.1',
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
